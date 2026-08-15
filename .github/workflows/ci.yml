@@ -40,6 +40,12 @@ jobs:
         run: cargo test --verbose
       - name: Run tests with FFI feature
         run: cargo test --features ffi --verbose
+      # The `bundle` feature set is what every binding ships; the default
+      # all-languages build does not exercise the per-language `#[cfg]`s.
+      - name: Run tests with the shipped bundle
+        run: cargo test --no-default-features --features "ffi,bundle" --verbose
+      - name: Run tests with no features
+        run: cargo test --no-default-features --verbose
       - name: Run tests in release mode
         run: cargo test --release --verbose
 
@@ -60,23 +66,6 @@ jobs:
       - name: Run Swift FFI smoke test
         working-directory: swift-test
         run: swift run NemoTest
-
-  wasm:
-    name: WASM
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: wasm
-      - uses: jetli/wasm-pack-action@v0.4.0
-      - run: npm run wasm:ci
 
   fst-engine:
     name: FST Engine Parity (7 langs vs NeMo)

@@ -20,7 +20,7 @@ lazy_static! {
 /// Normalize written-form German (de) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-de")]
 /// # {
 /// use text_processing_rs::fst::de;
 /// assert_eq!(de::normalize("0"), "null");

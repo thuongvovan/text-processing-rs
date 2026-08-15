@@ -1,0 +1,10 @@
+# `rustfst` (the `fst-*` parity grammars) depends on `getrandom`, which refuses
+# to build for wasm32-unknown-unknown unless told which backend to use — it
+# fails with a `compile_error!`, not a link error, so the web build breaks the
+# moment any `fst-*` feature is in the bundle.
+#
+# The `wasm_js` *feature* alone is not enough; getrandom 0.3 also requires this
+# cfg flag. Setting it here rather than in scripts/build_web.sh means a plain
+# `cargo build --target wasm32-unknown-unknown` works too.
+[target.wasm32-unknown-unknown]
+rustflags = ['--cfg', 'getrandom_backend="wasm_js"']

@@ -14,11 +14,18 @@
 //! - punctuation: spoken punctuation
 //! - whitelist: pass-through words
 
-// Languages
+// Languages. English is unconditional — it is the fallback for every
+// unrecognized language code; the rest are opt-in `lang-*` features.
+#[cfg(feature = "lang-de")]
 pub mod de;
 pub mod en;
+#[cfg(feature = "lang-es")]
 pub mod es;
+#[cfg(feature = "lang-fr")]
 pub mod fr;
+#[cfg(feature = "lang-hi")]
 pub mod hi;
+#[cfg(feature = "lang-ja")]
 pub mod ja;
+#[cfg(feature = "lang-zh")]
 pub mod zh;

@@ -130,23 +130,15 @@ pub fn parse(input: &str) -> Option<String> {
 
     // Try to find a unit suffix (longest match first)
     // Sort by length descending to match "km/h" before "h"
-    let mut unit_matches: Vec<(&str, &UnitInfo)> = UNITS
-        .iter()
-        .filter(|(unit, _)| {
-            trimmed.ends_with(*unit)
-                && (trimmed.len() == unit.len() || {
-                    let before = &trimmed[..trimmed.len() - unit.len()];
-                    // Require a space between number and unit for single-letter units
-                    // to avoid false matches like "1980s" → "1980 seconds"
-                    if unit.len() == 1 && unit.chars().all(|c| c.is_ascii_alphabetic()) {
-                        before.ends_with(' ')
-                    } else {
-                        before.ends_with(' ') || before.ends_with(|c: char| c.is_ascii_digit())
-                    }
-                })
-        })
-        .map(|(k, v)| (*k, v))
-        .collect();
+    let mut unit_matches = match_units(trimmed, false);
+    if unit_matches.is_empty() {
+        // Fall back to case-insensitive matching so "12KG" reads as kilograms.
+        // Restricted to multi-character units on purpose: a single uppercase
+        // letter after a number is a magnitude abbreviation ("100 M" = million,
+        // "5 B" = billion), which the decimal tagger keeps literal, and
+        // case-folding it here would turn it into meters/bytes.
+        unit_matches = match_units(trimmed, true);
+    }
 
     // Sort by unit length descending (prefer longer matches)
     unit_matches.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
@@ -166,6 +158,16 @@ pub fn parse(input: &str) -> Option<String> {
         // Scale word between the number and unit ("100 million kg").
         if let Some(scaled) = parse_scaled(num_part) {
             return Some(format!("{} {}", scaled, unit_info.plural));
+        }
+
+        // Fractional quantity before the unit ("4 1/2 lbs" → "four and a half
+        // pounds", "3/4 kg" → "three quarters kilograms"). Always plural: the
+        // only fractional quantity that takes a singular unit is exactly one,
+        // which is not written as a fraction.
+        if num_part.contains('/') {
+            if let Some(frac) = super::fraction::parse(num_part) {
+                return Some(format!("{} {}", frac, unit_info.plural));
+            }
         }
 
         // Handle negative
@@ -229,6 +231,42 @@ pub fn parse(input: &str) -> Option<String> {
     // "value/unit" reads the slash as "per": "12/kg" → "twelve per kilogram",
     // "12kg/kg" → "twelve kilograms per kilogram".
     parse_per(trimmed)
+}
+
+/// Units whose spelling is a suffix of `trimmed`, paired with their info.
+///
+/// With `ignore_case`, comparison is ASCII-case-insensitive and single-letter
+/// units are skipped (see the caller). ASCII case folding never changes byte
+/// length, so the suffix is still exactly `unit.len()` bytes of `trimmed` and
+/// the caller's slicing stays valid for units like `°C`.
+fn match_units(trimmed: &str, ignore_case: bool) -> Vec<(&'static str, &'static UnitInfo)> {
+    let folded = trimmed.to_ascii_lowercase();
+    UNITS
+        .iter()
+        .filter(|(unit, _)| {
+            let is_single_letter = unit.len() == 1 && unit.chars().all(|c| c.is_ascii_alphabetic());
+            if ignore_case && is_single_letter {
+                return false;
+            }
+            let matched = if ignore_case {
+                folded.ends_with(&unit.to_ascii_lowercase())
+            } else {
+                trimmed.ends_with(*unit)
+            };
+            matched
+                && (trimmed.len() == unit.len() || {
+                    let before = &trimmed[..trimmed.len() - unit.len()];
+                    // Require a space between number and unit for single-letter units
+                    // to avoid false matches like "1980s" → "1980 seconds"
+                    if is_single_letter {
+                        before.ends_with(' ')
+                    } else {
+                        before.ends_with(' ') || before.ends_with(|c: char| c.is_ascii_digit())
+                    }
+                })
+        })
+        .map(|(k, v)| (*k, v))
+        .collect()
 }
 
 /// A 4-digit multiple of ten ("1980") — a decade written before a spaced "s".

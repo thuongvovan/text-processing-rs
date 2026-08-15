@@ -1,0 +1,35 @@
+[package]
+name = "text_processing_uniffi"
+description = "UniFFI bindings (Swift / Kotlin) for the text-processing-rs core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+# `cdylib` → the Apple dynamic framework and the Android .so; `staticlib` is
+# kept for consumers who prefer static linking; `lib` lets the in-crate
+# `uniffi-bindgen` binary and unit tests use the wrappers.
+crate-type = ["cdylib", "staticlib", "lib"]
+name = "text_processing_uniffi"
+
+[[bin]]
+# Library-mode bindings generator: emits Swift/Kotlin from the compiled library.
+# Invoked by scripts/build_apple.sh and android/build.gradle.kts.
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+text-processing-rs = { workspace = true }
+# Proc-macro mode (`#[uniffi::export]` + `setup_scaffolding!`) needs no UDL and
+# no build.rs. The `cli` feature provides the `uniffi-bindgen` entry point.
+uniffi = { version = "0.28", features = ["cli"] }
+
+[features]
+default = []
+# The single knob: forwards to the core's `bundle` feature, which is where
+# the shipped language/grammar set is chosen (see the workspace Cargo.toml).
+# scripts/build_apple.sh and android/build.gradle.kts both pass just this.
+bundle = ["text-processing-rs/bundle"]
+# All seven parity grammars, for a build that deliberately wants everything.
+fst-engine = ["text-processing-rs/fst-engine"]

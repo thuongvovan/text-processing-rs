@@ -52,62 +52,6 @@ let result = tn_normalize("123");
 assert_eq!(result, "one hundred twenty three");
 ```
 
-### JavaScript (WASM)
-
-Build wasm artifacts:
-
-```bash
-npm run wasm:build:node
-npm run wasm:build:web
-```
-
-Node usage:
-
-```javascript
-import * as wasm from "./pkg-node/text_processing_rs.js";
-
-console.log(wasm.normalize("two hundred")); // "200"
-console.log(wasm.tnNormalize("$5.50")); // "five dollars and fifty cents"
-
-wasm.addRule("gee pee tee", "GPT");
-console.log(wasm.normalize("gee pee tee")); // "GPT"
-```
-
-The generated npm package name is `@fluidinference/text-processing-rs`.
-
-Web project usage (Vite / Next.js / webpack):
-
-```bash
-npm install @fluidinference/text-processing-rs
-```
-
-```javascript
-import init, * as wasm from "@fluidinference/text-processing-rs";
-
-async function run() {
-  // Loads and initializes the .wasm module (required once at startup)
-  await init();
-
-  const itn = wasm.normalize("two hundred");
-  const tn = wasm.tnNormalize("$5.50");
-
-  console.log(itn); // "200"
-  console.log(tn); // "five dollars and fifty cents"
-
-  wasm.addRule("gee pee tee", "GPT");
-  console.log(wasm.normalize("gee pee tee")); // "GPT"
-}
-
-run();
-```
-
-If your framework supports top-level `await`, you can initialize at module load time:
-
-```javascript
-import init, * as wasm from "@fluidinference/text-processing-rs";
-await init();
-```
-
 Sentence-level normalization scans for normalizable spans within a larger sentence:
 
 ```rust
@@ -126,30 +70,101 @@ let result = tn_normalize_sentence("I paid $5 for 23 items");
 assert_eq!(result, "I paid five dollars for twenty three items");
 ```
 
-### Swift
+### JavaScript / TypeScript (WASM)
+
+Installs straight from this repo — the `web/` payload is committed prebuilt,
+so nothing compiles:
+
+```bash
+npm install github:thuongvovan/text-processing-rs
+```
+
+```javascript
+import { normalize, tnNormalize, addRule } from "@thuongvovan/text-processing-rs";
+
+normalize("two hundred");   // "200"
+tnNormalize("$5.50");       // "five dollars fifty cents"
+
+addRule("gee pee tee", "GPT");
+normalize("gee pee tee");   // "GPT"
+```
+
+Node (`require` or `import`) and bundlers/browsers resolve to different
+committed wasm-pack targets automatically via `package.json`'s `exports`; see
+[docs/installation.md](docs/installation.md) for why both are needed and for
+the Vite/webpack notes.
+
+### Swift (SwiftPM)
+
+The XCFramework is committed prebuilt (`apple/`), so adding the package
+compiles no Rust. In Xcode: *Add Package Dependencies…* →
+`git@github.com:thuongvovan/text-processing-rs.git` → product **TextProcessing**.
 
 ```swift
-import NemoTextProcessing
+import TextProcessing
 
 // ITN: spoken → written
-let result = NemoTextProcessing.normalize("two hundred")
-// "200"
+normalize(input: "two hundred")                                  // "200"
+normalizeSentence(input: "I have twenty one apples")             // "I have 21 apples"
+normalizeSentenceLang(input: "j'ai vingt et un ans", lang: "fr") // "j'ai 21 ans"
 
 // TN: written → spoken
-let spoken = NemoTextProcessing.tnNormalize("$5.50")
-// "five dollars and fifty cents"
+tnNormalize(input: "$5.50")                                      // "five dollars fifty cents"
+tnNormalizeSentence(input: "I paid $5 for 23 items")
 
-// Sentence modes
-let itn = NemoTextProcessing.normalizeSentence("I have twenty one apples")
-// "I have 21 apples"
-
-// Language-aware ITN sentence mode ("en", "fr", "es", "de", "zh", "hi", "ja")
-let itnFr = NemoTextProcessing.normalizeSentence("j'ai vingt et un ans", language: "fr")
-// "j'ai 21 ans"
-
-let tn = NemoTextProcessing.tnNormalizeSentence("I paid $5 for 23 items")
-// "I paid five dollars for twenty three items"
+// Byte-exact NeMo parity — English grammars ship on every platform
+tnFst(input: "$2", lang: "en")                                   // "two dollars"
 ```
+
+### Python
+
+Builds from source at install time (needs a Rust toolchain on the machine
+running `pip`):
+
+```bash
+pip install "text-processing-rs @ git+ssh://git@github.com/thuongvovan/text-processing-rs.git"
+```
+
+```python
+import text_processing_rs as tp
+
+tp.normalize("two hundred")                          # "200"
+tp.normalize_sentence("I have twenty one apples")    # "I have 21 apples"
+tp.tn_normalize("$5.50")                             # "five dollars fifty cents"
+tp.tn_fst("$2", "en")                                # "two dollars" (parity engine)
+tp.fst_languages()                                   # ["en"]
+
+tp.normalize("seven eighty eight", concat_compound_numbers=True)  # "788"
+```
+
+### Kotlin / Android
+
+Gradle builds the Rust core for all four ABIs as part of your own build (needs
+`rustup`, `cargo-ndk`, and an NDK). Add the composite build to
+`settings.gradle.kts`, then:
+
+```kotlin
+import textprocessing.*
+
+normalize("two hundred")                       // "200"
+normalizeSentence("I have twenty one apples")  // "I have 21 apples"
+tnNormalize("$5.50")                           // "five dollars fifty cents"
+tnFst("$2", "en")                              // "two dollars"
+```
+
+### What each platform ships
+
+All four bindings build the same feature set, so the same call returns the
+same string everywhere. That set is one line in `Cargo.toml`:
+
+```toml
+bundle = ["fst-en"]
+```
+
+English rule taggers (always compiled) plus NeMo's compiled English grammars,
+so `tnFst` is byte-exact with NeMo on every platform. Any other language code
+falls back to English. Payloads today: Apple XCFramework 11 MB, web `.wasm`
+1.3 MB gzipped, Android AAR 6.4 MB.
 
 ### CLI
 
@@ -166,6 +181,15 @@ nemo-tn -s 'I paid $5 for 23 items'    # → I paid five dollars for twenty thre
 # Pipe from stdin
 echo "2:30 PM" | nemo-tn               # → two thirty p m
 ```
+
+## Documentation
+
+- **[docs/installation.md](docs/installation.md)** — installing and the full
+  API for Rust, Swift, Kotlin, Python and JS/TS.
+- **[docs/building.md](docs/building.md)** — building the artifacts, adding a
+  language, and the release checklist.
+- **[docs/NEMO_PARITY.md](docs/NEMO_PARITY.md)** — measured parity against
+  NVIDIA NeMo and where the ceiling is.
 
 ## Compatibility
 
@@ -227,18 +251,23 @@ cargo build
 cargo test
 ```
 
-### WASM + JavaScript
+### Bindings
+
+`apple/` and `web/` ship prebuilt and committed, so they must be regenerated
+whenever the Rust core changes:
 
 ```bash
-# Build + smoke test (Node) + build browser artifact
-npm run wasm:ci
-
-# Create a tarball from the browser package
-npm run wasm:pack
-
-# Publish browser package to npm (requires npm auth)
-npm run wasm:publish
+scripts/build.sh            # apple/ + web/ + package.json, then review `git status`
+scripts/build_apple.sh      # XCFramework only (macOS; FEATURES=… overrides the bundle)
+scripts/build_web.sh        # wasm payload only (needs wasm-pack + jq)
+scripts/build_python.sh     # local wheel; pip otherwise builds from source
+npm test                    # smoke-test the committed web/node payload
 ```
+
+Python and Android have nothing to commit — both compile at the consumer's
+install time. Which languages those artifacts contain is one line in
+`Cargo.toml`; see **[docs/building.md](docs/building.md)** for the release
+checklist and for adding a language.
 
 ### CLI Tools
 
@@ -251,21 +280,6 @@ cd swift-test && swift build
 ```
 
 Binaries are at `swift-test/.build/debug/nemo-itn` and `swift-test/.build/debug/nemo-tn`.
-
-### Swift (XCFramework)
-
-```bash
-# Install Rust targets
-rustup target add aarch64-apple-darwin x86_64-apple-darwin
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-
-# Build XCFramework
-./build-xcframework.sh
-```
-
-Output:
-- `output/NemoTextProcessing.xcframework` - Add to Xcode project
-- `output/NemoTextProcessing.swift` - Swift wrapper
 
 ## License
 

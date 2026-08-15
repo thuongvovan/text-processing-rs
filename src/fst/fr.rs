@@ -20,7 +20,7 @@ lazy_static! {
 /// Normalize written-form French (fr) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-fr")]
 /// # {
 /// use text_processing_rs::fst::fr;
 /// assert_eq!(fr::normalize("83"), "quatre-vingt-trois");

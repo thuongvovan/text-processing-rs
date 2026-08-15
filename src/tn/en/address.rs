@@ -95,6 +95,14 @@ pub fn parse(input: &str) -> Option<String> {
         if let Some(ord) = ordinal::parse(token) {
             pieces.push(ord);
         } else {
+            // Street names are proper nouns, so every word before the suffix
+            // is capitalized or an ordinal. Without this, any sentence that
+            // starts with a number and happens to contain a suffix word later
+            // reads as an address — "1990 for the Ata ST" would become
+            // "nineteen ninety for the Ata Street".
+            if !token.starts_with(|c: char| c.is_uppercase()) {
+                return None;
+            }
             pieces.push(token.to_string());
         }
         i += 1;

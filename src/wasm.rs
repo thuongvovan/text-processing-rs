@@ -147,3 +147,20 @@ pub fn clear_rules_js() {
 pub fn rule_count_js() -> u32 {
     custom_rules::rule_count() as u32
 }
+
+/// Byte-exact NeMo Text Normalization through the compiled-FST engine.
+///
+/// Returns `undefined` when this build embeds no grammar for `lang` — check
+/// `fstLanguages()` — so callers can fall back to `tnNormalizeLang`.
+#[wasm_bindgen(js_name = tnFst)]
+pub fn tn_fst_js(input: &str, lang: &str) -> Option<String> {
+    crate::tn_fst(input, lang)
+}
+
+/// Language codes whose NeMo parity grammars this build embeds, i.e. exactly
+/// the codes for which `tnFst` can return a value. Empty when the web bundle
+/// was built without any `fst-*` feature.
+#[wasm_bindgen(js_name = fstLanguages)]
+pub fn fst_languages_js() -> Vec<String> {
+    crate::FST_LANGUAGES.iter().map(|s| s.to_string()).collect()
+}

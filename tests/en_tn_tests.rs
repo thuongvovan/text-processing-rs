@@ -329,3 +329,92 @@ fn test_tn_range() {
         results.failures.len()
     );
 }
+
+// ── Regressions fixed against NeMo's own en TN fixtures ────────────────
+//
+// Each case below is a line from NeMo-text-processing's
+// `tests/nemo_text_processing/en/data_text_normalization/test_cases_*.txt`
+// that this port used to get wrong. They live here, rather than in
+// `tests/data/en/`, because several are sentence-level (the pretokenizer is
+// what changed) and the expected strings are NeMo's verbatim.
+
+#[test]
+fn test_tn_measure_case_insensitive_unit() {
+    // A unit glued to the number in caps still reads as a unit.
+    assert_eq!(tn_normalize_sentence("12KG"), "twelve kilograms");
+    // ... but a lone capital after a number stays a magnitude abbreviation,
+    // not meters/bytes.
+    assert_eq!(tn_normalize_sentence("100 M"), "one hundred M");
+}
+
+#[test]
+fn test_tn_measure_fractional_quantity() {
+    assert_eq!(tn_normalize_sentence("4 1/2 lbs"), "four and a half pounds");
+}
+
+#[test]
+fn test_tn_address_requires_street_words() {
+    // A sentence that merely starts with a number and happens to contain a
+    // street-suffix word is not an address.
+    assert_eq!(
+        tn_normalize_sentence("1990 for the Ata ST"),
+        "nineteen ninety for the Ata ST"
+    );
+    // Real addresses still read as addresses.
+    assert_eq!(
+        tn_normalize_sentence("1428 Elm St"),
+        "fourteen twenty eight Elm Street"
+    );
+}
+
+#[test]
+fn test_tn_cardinal_rejects_dangling_comma() {
+    assert_eq!(tn_normalize_sentence("1,"), "one,");
+    assert_eq!(tn_normalize_sentence("1,000"), "one thousand");
+}
+
+#[test]
+fn test_tn_curly_apostrophe_splits_like_straight_one() {
+    assert_eq!(
+        tn_normalize_sentence("April 29th\u{2019}s meeting"),
+        "april twenty ninth\u{2019}s meeting"
+    );
+    // Contractions are still reassembled unchanged.
+    assert_eq!(
+        tn_normalize_sentence("they\u{2019}re here"),
+        "they\u{2019}re here"
+    );
+}
+
+#[test]
+fn test_tn_interior_comma_separates_non_numbers() {
+    assert_eq!(
+        tn_normalize_sentence("11:20AM,2:40PM and 10:10PM."),
+        "eleven twenty AM, two forty PM and ten ten PM."
+    );
+    // Thousands grouping is untouched.
+    assert_eq!(tn_normalize_sentence("1,000,000"), "one million");
+}
+
+#[test]
+fn test_tn_ellipsis_separates_numbers() {
+    assert_eq!(
+        tn_normalize_sentence("114...48"),
+        "one hundred and fourteen... forty eight"
+    );
+    // A single interior dot is still a decimal point.
+    assert_eq!(tn_normalize_sentence("3.14"), "three point one four");
+}
+
+#[test]
+fn test_tn_electronic_round_number_in_path() {
+    assert_eq!(
+        tn_normalize_sentence("http://www.nvidia.com/rtx-6000"),
+        "HTTP colon slash slash WWW dot NVIDIA dot com slash RTX dash six thousand"
+    );
+    // Non-round runs still read digit-by-digit.
+    assert_eq!(
+        tn_normalize_sentence("ourdailynews.com/12-sm"),
+        "ourdailynews dot com slash one two dash sm"
+    );
+}

@@ -1,0 +1,4 @@
+framework module TextProcessingFFI {
+    umbrella header "TextProcessingFFI.h"
+    export *
+}

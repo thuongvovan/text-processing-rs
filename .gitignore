@@ -1,4 +1,30 @@
+# Rust
 /target
-/pkg
-/pkg-node
-/pkg-web
+**/*.rs.bk
+
+# SwiftPM
+/.build/
+/swift-test/.build/
+
+# Gradle
+/android/.gradle/
+/android/build/
+/android/.kotlin/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Generated binding artifacts. The committed payloads (apple/, web/) are the
+# synced copies produced by scripts/build_apple.sh and scripts/build_web.sh;
+# dist/ is the intermediate build output those scripts sync from.
+/dist/
+*.xcframework/
+!/apple/TextProcessing.xcframework/
+*.aar
+/pkg/
+
+# OS
+.DS_Store

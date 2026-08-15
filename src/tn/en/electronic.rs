@@ -285,9 +285,11 @@ fn render_label(label: &str, context: bool, is_final_tld: bool) -> String {
             }
             out.push(case_word(&run, context, false));
         } else if c.is_ascii_digit() {
+            let mut run = String::new();
             while matches!(chars.peek(), Some(d) if d.is_ascii_digit()) {
-                out.push(digit_word(chars.next().unwrap()).to_string());
+                run.push(chars.next().unwrap());
             }
+            out.push(read_digit_run(&run));
         } else {
             chars.next();
             if let Some(w) = sym_word(c) {
@@ -296,6 +298,25 @@ fn render_label(label: &str, context: bool, is_final_tld: bool) -> String {
         }
     }
     out.join(" ")
+}
+
+/// Read a digit run inside an address label.
+///
+/// Digit-by-digit, except a single non-zero digit followed only by zeros,
+/// which reads as a round cardinal: `…/rtx-6000` is "RTX dash six thousand"
+/// while `…/123-sm` stays "one two three dash SM" and `…/12-sm` "one two".
+fn read_digit_run(run: &str) -> String {
+    let bytes = run.as_bytes();
+    let round = bytes[0] != b'0' && bytes[1..].iter().all(|&b| b == b'0');
+    if round {
+        if let Ok(n) = run.parse::<u128>() {
+            return super::number_to_words(n as i64);
+        }
+    }
+    run.chars()
+        .map(|c| digit_word(c))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Case a pure-alpha token by role.

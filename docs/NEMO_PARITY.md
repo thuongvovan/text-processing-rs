@@ -7,7 +7,7 @@ NeMo parity for anyone who needs it.
 
 TL;DR:
 
-- This crate (rule-based, pure Rust) is at **506/566 (89%)** on the en TN suite.
+- This crate (rule-based, pure Rust) is at **515/566 (91%)** on the en TN suite.
 - **NeMo's own normalizer scores 480/508 (94.5%) on its own test files** — so
   **100% on these files is impossible for any single implementation**, NeMo
   included (the files aggregate several NeMo modes/configs).
@@ -35,13 +35,13 @@ NEMO_DIR=/path/to/NeMo-text-processing cargo run --release --example parity
 |-------|------|-------|------|-------|------|
 | cardinal | 18/18 | fraction | 16/16 | roman | 4/4 |
 | decimal | 12/12 | math | 4/4 | serial | 29/32 |
-| date | 54/54 | measure | 14/21 | special_text | 9/10 |
-| electronic | 43/45 | money | 71/71 | telephone | 20/20 |
+| date | 54/54 | measure | 16/21 | special_text | 9/10 |
+| electronic | 44/45 | money | 71/71 | telephone | 20/20 |
 | ordinal | 27/27 | range | 20/20 | time | 21/21 |
-| whitelist | 7/7 | word | 39/39 | address | 8/11 |
-| punctuation | 43/63 | punctuation_match_input | 7/13 | normalize_with_audio | 40/58 |
+| whitelist | 7/7 | word | 39/39 | address | 9/11 |
+| punctuation | 48/63 | punctuation_match_input | 7/13 | normalize_with_audio | 40/58 |
 
-**Total: 506/566 (89%).** Thirteen classes are at 100%.
+**Total: 515/566 (91%).** Thirteen classes are at 100%.
 
 ## Why 100% is not achievable (and never was)
 
@@ -75,7 +75,7 @@ that resist a rule-based port too, e.g.:
 | `"text 7" text ".` | `...text ".` | `...text".` |
 
 So the practical ceiling on these files is **~94–96%**, and a rule-based port
-at 89% is close to that.
+at 91% is close to that.
 
 ## The exact-parity route (validated, prototyped at 96.1%)
 
@@ -116,7 +116,7 @@ Exact parity trades this crate's defining properties for byte-exactness:
 
 | | rule-based (this crate) | rustfst + NeMo grammars |
 |--|--|--|
-| en TN parity | 89% | 96% (NeMo-parity) |
+| en TN parity | 91% | 96% (NeMo-parity) |
 | bundle size | tiny, pure Rust | ~10 MB FSTs/lang + `rustfst` |
 | dependencies | none | `rustfst` (OpenFST reimpl) |
 | WASM | small | heavy |
@@ -141,7 +141,7 @@ no new weight). **All seven languages reach byte-exact parity with NeMo:**
 | fr (French) | **116/116 (100%)** | `" "` | — | ~60% |
 | es (Spanish) | **536/536 (100%)** | `" "` | — | ~23% |
 | de (German) | **314/314 (100%)** | `" "` | — | ~15% |
-| en (English) | **506/506 (100%)** | `" "` | ✓ | ~89% |
+| en (English) | **506/506 (100%)** | `" "` | ✓ | ~91% |
 | hi (Hindi) | **677/677 (100%)** | `" "` | ✓ | ~2% |
 
 "Parity vs NeMo" means the engine reproduces `Normalizer(lang=…,

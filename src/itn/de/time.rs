@@ -344,9 +344,8 @@ fn extract_timezone(input: &str) -> (&str, Option<String>) {
         }
         if tz_start < tokens.len() && tokens.len() - tz_start >= 2 {
             let tz: String = tokens[tz_start..].join("");
-            let time_part = tokens[..tz_start].join(" ");
-            // Return references won't work since we're creating new strings
-            // We need to handle this differently
+            // The time part is taken as a slice of `input` rather than by
+            // re-joining tokens, so the caller keeps a borrow of the original.
             let time_end = input.len()
                 - tokens[tz_start..].iter().map(|t| t.len()).sum::<usize>()
                 - (tokens.len() - tz_start); // spaces

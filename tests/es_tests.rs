@@ -3,6 +3,8 @@
 //! Test cases sourced from NVIDIA NeMo text processing:
 //! https://github.com/NVIDIA/NeMo-text-processing
 
+#![cfg(feature = "lang-es")]
+
 mod common;
 
 use std::path::Path;

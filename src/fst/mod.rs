@@ -15,20 +15,29 @@
 //! de 314/314.
 //!
 //! This trades the crate's pure-Rust, tiny-bundle shape for byte-exactness and
-//! is therefore optional and off by default. Grammars are bundled gzipped
-//! (~7 MB total for all languages) and decompressed once at first use.
+//! is therefore optional and off by default. Each language is its own `fst-*`
+//! feature so a build embeds only the grammars it will use (~7 MB for all
+//! seven, 1.1 MB for English alone); they are stored gzipped and decompressed
+//! once at first use.
 //!
 //! See `docs/NEMO_PARITY.md` for the measured ceilings and the fidelity fixes.
 
 mod driver;
 mod engine;
 
+#[cfg(feature = "fst-de")]
 pub mod de;
+#[cfg(feature = "fst-en")]
 pub mod en;
+#[cfg(feature = "fst-es")]
 pub mod es;
+#[cfg(feature = "fst-fr")]
 pub mod fr;
+#[cfg(feature = "fst-hi")]
 pub mod hi;
+#[cfg(feature = "fst-ja")]
 pub mod ja;
+#[cfg(feature = "fst-zh")]
 pub mod zh;
 
 use flate2::read::GzDecoder;

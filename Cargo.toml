@@ -1,10 +1,39 @@
-[package]
-name = "text-processing-rs"
+# Monorepo layout:
+#   src/                  the pure-Rust core (this package) — ITN + TN taggers
+#   bindings/uniffi       Swift + Kotlin FFI surface (uniffi)
+#   bindings/python       Python surface (PyO3), built by pip via maturin
+#
+# `default-members = ["."]` keeps plain `cargo build` / `cargo test` on the
+# core, so the binding toolchains (uniffi, pyo3) are not pulled into everyday
+# development or CI. Build a binding explicitly with
+# `-p text_processing_uniffi` / `-p text_processing_python`.
+#
+# The wasm surface lives in this package behind the `wasm` feature (see
+# src/wasm.rs) rather than in its own crate — wasm-pack builds the root
+# package directly; see scripts/build_web.sh.
+[workspace]
+members = ["bindings/uniffi", "bindings/python"]
+default-members = ["."]
+resolver = "2"
+
+[workspace.package]
 version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
+repository = "https://github.com/thuongvovan/text-processing-rs"
+
+[workspace.dependencies]
+# `default-features = false` so a binding gets exactly the `bundle`
+# feature set and not the all-languages development default.
+text-processing-rs = { path = ".", default-features = false }
+
+[package]
+name = "text-processing-rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "Inverse Text Normalization (ITN) — convert spoken-form ASR output to written form"
-repository = "https://github.com/FluidInference/text-processing-rs"
 keywords = ["asr", "speech", "normalization", "nlp", "itn"]
 categories = ["text-processing"]
 
@@ -20,18 +49,86 @@ console_error_panic_hook = { version = "0.1", optional = true }
 rustfst = { version = "1.3.1", optional = true }
 flate2 = { version = "1", optional = true }
 
+# wasm32 only: the backend shim `getrandom` needs to reach the browser/Node
+# crypto API. Pulled in by `_fst` because it arrives through `rustfst`; see
+# .cargo/config.toml for the cfg flag that has to accompany it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"], optional = true }
+
 [dev-dependencies]
 proptest = "1"
 
 [features]
-default = []
+# ═══════════════════════════════════════════════════════════════════════
+#  THE BUILD KNOB
+#
+#  `bundle` is what every binding ships — Apple, Web, Android, and Python
+#  all build with `--features bundle` and nothing else, so this one line
+#  decides the payload on all four platforms. To add a language, add its
+#  `lang-*` (rule taggers) and/or `fst-*` (NeMo parity grammars) pair
+#  here; no build script, Gradle file, or manifest needs to change.
+#
+#  Grammar cost per `fst-*`, gzipped and embedded in the binary:
+#     ja 84K   zh 160K   fr 192K   de 880K   en 1.1M   hi 1.8M   es 2.7M
+#
+#  English rule taggers are always compiled — they are the fallback for
+#  every unrecognized language code — so there is no `lang-en`.
+# ═══════════════════════════════════════════════════════════════════════
+bundle = ["fst-en"]
+
+# Plain `cargo build` / `cargo test` keeps every language, so day-to-day
+# development and the test suite are unaffected by the bundle above. The
+# bindings depend on this crate with `default-features = false`.
+default = ["langs-all"]
+
 ffi = []  # Enable C FFI bindings
 wasm = ["dep:wasm-bindgen", "dep:console_error_panic_hook"]
-# Byte-exact NeMo parity engine (runs NeMo's compiled grammars via rustfst).
-# Adds rustfst + flate2 and ~7 MB of gzipped grammars (all languages combined).
-fst-engine = ["dep:rustfst", "dep:flate2"]
+
+# ── Language packs: rule-based ITN + TN taggers for one language ───────
+# Leaving one out drops its taggers from the binary; `normalize_with_lang`
+# and `tn_normalize_lang` then fall back to English for that code, exactly
+# as they already do for an unrecognized one.
+lang-de = []
+lang-es = []
+lang-fr = []
+lang-hi = []
+lang-ja = []
+lang-zh = []
+langs-all = ["lang-de", "lang-es", "lang-fr", "lang-hi", "lang-ja", "lang-zh"]
+
+# ── NeMo parity grammars (TN only), one feature per language ───────────
+# Independent of the `lang-*` packs: `fst-en` gives byte-exact English TN
+# through NeMo's compiled grammars whether or not other languages are in.
+fst-de = ["_fst"]
+fst-en = ["_fst"]
+fst-es = ["_fst"]
+fst-fr = ["_fst"]
+fst-hi = ["_fst"]
+fst-ja = ["_fst"]
+fst-zh = ["_fst"]
+# All seven, ~7 MB of grammars. Kept as the name earlier versions used.
+fst-engine = ["fst-de", "fst-en", "fst-es", "fst-fr", "fst-hi", "fst-ja", "fst-zh"]
+# Private: the engine itself, pulled in by any single `fst-*` above.
+_fst = ["dep:rustfst", "dep:flate2", "dep:getrandom"]
 
 # Skip wasm-opt: wasm-pack's binaryen download is a recurring CI flake, and the
 # published bundle does not need the size optimization for our use.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# `debug = 1` (line tables only) is a workaround, not a debugging aid. With the
+# release default of no debuginfo, this crate's optimized cdylib trips a
+# macOS-linker bug on current Xcode toolchains: the Python extension links
+# fine, then fails at `import` with "mis-aligned LINKEDIT string pool".
+# Reproduced with both fat and thin LTO; only restoring debuginfo fixes it.
+#
+# It has to live on `release` rather than a dedicated profile, because that is
+# the profile `pip install` uses — maturin's PEP 517 backend has no pyproject
+# knob to select another one. Cost is nil where it would matter: wasm-pack
+# strips it (the .wasm is byte-identical) and scripts/build_apple.sh strips the
+# framework binary.
+debug = 1

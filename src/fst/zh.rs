@@ -20,7 +20,7 @@ lazy_static! {
 /// Normalize written-form Mandarin (zh) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-zh")]
 /// # {
 /// use text_processing_rs::fst::zh;
 /// assert_eq!(zh::normalize("2024年"), "二零二四年");

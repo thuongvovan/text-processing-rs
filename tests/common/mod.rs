@@ -1,4 +1,10 @@
 //! Common test utilities for parsing NeMo-format test files.
+//!
+//! Cargo compiles this module separately into every integration-test binary
+//! that declares `mod common;`, and each of those uses only part of it — so
+//! without this allow, every binary warns about the helpers it happens not to
+//! call. The helpers are all used, just not all by the same binary.
+#![allow(dead_code)]
 
 use std::fs;
 use std::path::Path;

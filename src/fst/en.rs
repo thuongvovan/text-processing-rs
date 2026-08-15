@@ -22,7 +22,7 @@ lazy_static! {
 /// Normalize written-form English (en) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-en")]
 /// # {
 /// use text_processing_rs::fst::en;
 /// assert_eq!(en::normalize("1"), "one");

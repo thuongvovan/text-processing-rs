@@ -35,6 +35,13 @@ pub fn parse(input: &str) -> Option<String> {
     }
 
     let has_comma = digits_part.contains(',');
+    // A comma only groups thousands when it sits between digits. A dangling
+    // one is punctuation that belongs to the sentence, not to the number
+    // ("1," is "one" followed by a comma, not the number 1) — reject here so
+    // the shorter, comma-free span matches instead and the comma survives.
+    if has_comma && !is_grouped(digits_part) {
+        return None;
+    }
     let clean: String = digits_part.chars().filter(|c| *c != ',').collect();
 
     // Digit-string rule: an unformatted, non-negative integer that is longer
@@ -55,9 +62,43 @@ pub fn parse(input: &str) -> Option<String> {
     }
 }
 
+/// Whether `s` is a digit string whose commas all group thousands
+/// (`1,000,000`). Anything else — a dangling comma (`1,`), a short group
+/// (`1,00`), or an over-long one (`123,000012`) — is not one number, and the
+/// caller lets the pieces normalize separately instead.
+fn is_grouped(s: &str) -> bool {
+    let mut groups = s.split(',');
+    let Some(first) = groups.next() else {
+        return false;
+    };
+    if first.is_empty() || first.len() > 3 || !first.chars().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+    groups.all(|g| g.len() == 3 && g.chars().all(|c| c.is_ascii_digit()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_comma_grouping() {
+        // Well-formed grouping reads as one number.
+        assert_eq!(parse("1,000"), Some("one thousand".to_string()));
+        assert_eq!(
+            parse("12,345,678"),
+            Some(
+                "twelve million three hundred forty five thousand six hundred and seventy eight"
+                    .to_string()
+            )
+        );
+        // Malformed grouping is not one number; the span stays for the
+        // sentence loop to break up.
+        assert_eq!(parse("1,"), None);
+        assert_eq!(parse(",1"), None);
+        assert_eq!(parse("1,00"), None);
+        assert_eq!(parse("123,000012"), None);
+    }
 
     #[test]
     fn test_basic() {

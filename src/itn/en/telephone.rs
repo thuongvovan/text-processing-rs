@@ -242,7 +242,10 @@ fn parse_alphanumeric_code(input: &str) -> Option<String> {
                 result.push(' ');
             }
             letter_run.clear();
-            prev_was_number = false;
+            // No `prev_was_number = false` here: every path out of this block
+            // either takes a number branch (which sets it true) or falls to
+            // the end of the loop body (which sets it false), so the
+            // assignment could never be read.
         }
 
         // Check for "X0 Y0" pattern (e.g., "forty fifty" = 4050, "ten eighty" = 1080)

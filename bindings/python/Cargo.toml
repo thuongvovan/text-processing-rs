@@ -1,0 +1,32 @@
+[package]
+name = "text_processing_python"
+description = "Python bindings (PyO3) for the text-processing-rs core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+# `cdylib` is required by PyO3/maturin to build an importable Python extension
+# module. The lib name is deliberately *not* `text_processing_rs`: that is the
+# core crate's lib name too, and two targets writing the same
+# `target/release/deps/libtext_processing_rs.dylib` is a filename collision
+# cargo warns about today and plans to make a hard error. The importable name
+# comes from `module-name` in pyproject.toml and the `#[pyo3(name = …)]` on the
+# `#[pymodule]`, which is what fixes the `PyInit_` symbol.
+crate-type = ["cdylib"]
+name = "text_processing_py"
+
+[dependencies]
+text-processing-rs = { workspace = true }
+pyo3 = { version = "0.29", features = ["extension-module"] }
+
+[features]
+# pip has no way to pass `--features`, so the shipped set has to be this
+# crate's default. It forwards to the core's `bundle` feature — the single
+# place where the language/grammar set is chosen for every platform.
+default = ["bundle"]
+bundle = ["text-processing-rs/bundle"]
+# All seven parity grammars: `maturin build --no-default-features
+# --features fst-engine`.
+fst-engine = ["text-processing-rs/fst-engine"]

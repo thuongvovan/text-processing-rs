@@ -21,7 +21,8 @@ pub mod itn;
 pub mod options;
 pub mod tn;
 
-#[cfg(feature = "fst-engine")]
+// Present when any single `fst-*` language feature is on.
+#[cfg(feature = "_fst")]
 pub mod fst;
 
 #[cfg(feature = "ffi")]
@@ -197,16 +198,23 @@ pub fn normalize_with_lang(input: &str, lang: &str) -> String {
 
     match lang {
         "en" => normalize(input),
+        #[cfg(feature = "lang-fr")]
         "fr" => normalize_lang_fr(input),
+        #[cfg(feature = "lang-de")]
         "de" => normalize_lang_de(input),
+        #[cfg(feature = "lang-es")]
         "es" => normalize_lang_es(input),
+        #[cfg(feature = "lang-hi")]
         "hi" => normalize_lang_hi(input),
+        #[cfg(feature = "lang-ja")]
         "ja" => normalize_lang_ja(input),
+        #[cfg(feature = "lang-zh")]
         "zh" => normalize_lang_zh(input),
         _ => normalize(input), // Default to English
     }
 }
 
+#[cfg(any(feature = "lang-fr", feature = "lang-de", feature = "lang-es"))]
 /// Strip trailing punctuation from input: "vingt!" → ("vingt", "!")
 fn strip_trailing_punctuation(input: &str) -> Option<(&str, &str)> {
     let punct_chars = ['!', '?', '.', ',', ';', ':', '…'];
@@ -225,6 +233,7 @@ fn strip_trailing_punctuation(input: &str) -> Option<(&str, &str)> {
 
 // ── French ITN ──────────────────────────────────────────────────────────
 
+#[cfg(feature = "lang-fr")]
 /// ITN for French
 fn normalize_lang_fr(input: &str) -> String {
     // Try full input first
@@ -249,6 +258,7 @@ fn normalize_lang_fr(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-fr")]
 /// Try all French ITN taggers on the input
 fn try_fr_taggers(input: &str) -> Option<String> {
     if let Some(result) = custom_rules::parse(input) {
@@ -300,6 +310,7 @@ fn try_fr_taggers(input: &str) -> Option<String> {
     None
 }
 
+#[cfg(feature = "lang-fr")]
 /// Try partial cardinal normalization for French.
 /// "quarante trois" → "40 trois" (normalize first word if it's a tens/hundreds number)
 fn try_fr_partial_cardinal(input: &str) -> Option<String> {
@@ -322,6 +333,7 @@ fn try_fr_partial_cardinal(input: &str) -> Option<String> {
 
 // ── German ITN ──────────────────────────────────────────────────────────
 
+#[cfg(feature = "lang-de")]
 /// ITN for German
 fn normalize_lang_de(input: &str) -> String {
     // Try full input first
@@ -340,6 +352,7 @@ fn normalize_lang_de(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-de")]
 /// Try all German ITN taggers on the input
 fn try_de_taggers(input: &str) -> Option<String> {
     if let Some(result) = custom_rules::parse(input) {
@@ -387,6 +400,7 @@ fn try_de_taggers(input: &str) -> Option<String> {
 
 // ── Spanish ITN ─────────────────────────────────────────────────────────
 
+#[cfg(feature = "lang-es")]
 /// ITN for Spanish
 fn normalize_lang_es(input: &str) -> String {
     // Try full input first
@@ -405,6 +419,7 @@ fn normalize_lang_es(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-es")]
 /// Try all Spanish ITN taggers on the input
 fn try_es_taggers(input: &str) -> Option<String> {
     if let Some(result) = custom_rules::parse(input) {
@@ -453,6 +468,7 @@ fn try_es_taggers(input: &str) -> Option<String> {
     None
 }
 
+#[cfg(feature = "lang-hi")]
 /// Decompose precomposed Devanagari nukta characters to base + nukta.
 /// This ensures consistent matching regardless of input encoding.
 fn decompose_devanagari_nukta(input: &str) -> String {
@@ -497,6 +513,7 @@ fn decompose_devanagari_nukta(input: &str) -> String {
     out
 }
 
+#[cfg(feature = "lang-hi")]
 /// ITN for Hindi.
 ///
 /// Hindi ITN uses a sentence-scanning approach. Each processor scans the
@@ -549,6 +566,7 @@ fn normalize_lang_hi(input: &str) -> String {
 
 // ── Japanese ITN ────────────────────────────────────────────────────────
 
+#[cfg(feature = "lang-ja")]
 /// ITN for Japanese.
 ///
 /// Japanese ITN uses a sentence-scanning approach: each processor scans the
@@ -581,6 +599,7 @@ fn normalize_lang_ja(input: &str) -> String {
 
 // ── Chinese ITN ─────────────────────────────────────────────────────────
 
+#[cfg(feature = "lang-zh")]
 /// ITN for Chinese.
 ///
 /// Chinese ITN uses a sentence-scanning approach similar to Japanese.
@@ -627,16 +646,23 @@ fn tn_normalize_for_lang(input: &str, lang: &str) -> String {
 
     match lang {
         "en" => tn_normalize(input),
+        #[cfg(feature = "lang-fr")]
         "fr" => tn_normalize_lang_fr(input),
+        #[cfg(feature = "lang-es")]
         "es" => tn_normalize_lang_es(input),
+        #[cfg(feature = "lang-de")]
         "de" => tn_normalize_lang_de(input),
+        #[cfg(feature = "lang-zh")]
         "zh" => tn_normalize_lang_zh(input),
+        #[cfg(feature = "lang-hi")]
         "hi" => tn_normalize_lang_hi(input),
+        #[cfg(feature = "lang-ja")]
         "ja" => tn_normalize_lang_ja(input),
         _ => tn_normalize(input),
     }
 }
 
+#[cfg(feature = "lang-fr")]
 fn tn_normalize_lang_fr(input: &str) -> String {
     if let Some(r) = tn::fr::whitelist::parse(input) {
         return r;
@@ -671,6 +697,7 @@ fn tn_normalize_lang_fr(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-es")]
 fn tn_normalize_lang_es(input: &str) -> String {
     if let Some(r) = tn::es::whitelist::parse(input) {
         return r;
@@ -705,6 +732,7 @@ fn tn_normalize_lang_es(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-de")]
 fn tn_normalize_lang_de(input: &str) -> String {
     if let Some(r) = tn::de::whitelist::parse(input) {
         return r;
@@ -739,6 +767,7 @@ fn tn_normalize_lang_de(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-zh")]
 fn tn_normalize_lang_zh(input: &str) -> String {
     if let Some(r) = tn::zh::whitelist::parse(input) {
         return r;
@@ -773,6 +802,7 @@ fn tn_normalize_lang_zh(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-hi")]
 fn tn_normalize_lang_hi(input: &str) -> String {
     if let Some(r) = tn::hi::whitelist::parse(input) {
         return r;
@@ -807,6 +837,7 @@ fn tn_normalize_lang_hi(input: &str) -> String {
     input.to_string()
 }
 
+#[cfg(feature = "lang-ja")]
 fn tn_normalize_lang_ja(input: &str) -> String {
     if let Some(r) = tn::ja::whitelist::parse(input) {
         return r;
@@ -887,21 +918,27 @@ fn tn_parse_span_lang(span: &str, lang: &str) -> Option<(String, u8)> {
         "en" => {
             try_lang_taggers!(tn::en);
         }
+        #[cfg(feature = "lang-fr")]
         "fr" => {
             try_lang_taggers!(tn::fr);
         }
+        #[cfg(feature = "lang-es")]
         "es" => {
             try_lang_taggers!(tn::es);
         }
+        #[cfg(feature = "lang-de")]
         "de" => {
             try_lang_taggers!(tn::de);
         }
+        #[cfg(feature = "lang-zh")]
         "zh" => {
             try_lang_taggers!(tn::zh);
         }
+        #[cfg(feature = "lang-hi")]
         "hi" => {
             try_lang_taggers!(tn::hi);
         }
+        #[cfg(feature = "lang-ja")]
         "ja" => {
             try_lang_taggers!(tn::ja);
         }
@@ -1065,12 +1102,15 @@ pub fn normalize_sentence_with_options(input: &str, options: NormalizeOptions) -
 /// the ITN counterpart of [`tn_normalize_sentence_lang`].
 ///
 /// ```
+/// # #[cfg(feature = "lang-fr")]
+/// # {
 /// use text_processing_rs::normalize_sentence_lang;
 ///
 /// assert_eq!(
 ///     normalize_sentence_lang("j'ai vingt et un ans", "fr"),
 ///     "j'ai 21 ans"
 /// );
+/// # }
 /// ```
 pub fn normalize_sentence_lang(input: &str, lang: &str) -> String {
     normalize_sentence_with_max_span_lang(input, lang, DEFAULT_MAX_SPAN_TOKENS)
@@ -1092,24 +1132,45 @@ pub fn normalize_sentence_with_max_span_lang(
     lang: &str,
     max_span_tokens: usize,
 ) -> String {
+    // A language whose `lang-*` feature is off falls through to the English
+    // arm, matching how an unrecognized code has always behaved.
+    #[allow(unreachable_patterns)]
     match lang {
         // Scanning-based ITN: processors already replace spans across the whole
         // sentence in place, so the sliding window is unnecessary.
-        "hi" | "ja" | "zh" => normalize_with_lang(input, lang),
+        // Split one arm per language rather than grouped patterns: with
+        // grouped arms, turning off (say) `lang-hi` while `lang-zh` stays on
+        // would leave "hi" matching the arm and silently take English
+        // *single-expression* mode instead of English sentence mode.
+        #[cfg(feature = "lang-hi")]
+        "hi" => normalize_with_lang(input, lang),
+        #[cfg(feature = "lang-ja")]
+        "ja" => normalize_with_lang(input, lang),
+        #[cfg(feature = "lang-zh")]
+        "zh" => normalize_with_lang(input, lang),
         // Expression-level taggers: scan the sentence span by span.
-        "fr" | "de" | "es" => {
-            let trimmed = input.trim();
-            if trimmed.is_empty() {
-                return trimmed.to_string();
-            }
-            let pretokens = pretokenize(trimmed);
-            sentence_loop(&pretokens, max_span_tokens, |span| {
-                parse_span_lang(span, lang)
-            })
-        }
+        #[cfg(feature = "lang-fr")]
+        "fr" => sentence_loop_lang(input, lang, max_span_tokens),
+        #[cfg(feature = "lang-de")]
+        "de" => sentence_loop_lang(input, lang, max_span_tokens),
+        #[cfg(feature = "lang-es")]
+        "es" => sentence_loop_lang(input, lang, max_span_tokens),
         // "en", "", and any unrecognized code use English sentence mode.
         _ => normalize_sentence_inner(input, max_span_tokens, false, false),
     }
+}
+
+/// Sentence-mode scan for the expression-tagger languages (`fr`/`de`/`es`).
+#[cfg(any(feature = "lang-fr", feature = "lang-de", feature = "lang-es"))]
+fn sentence_loop_lang(input: &str, lang: &str, max_span_tokens: usize) -> String {
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        return trimmed.to_string();
+    }
+    let pretokens = pretokenize(trimmed);
+    sentence_loop(&pretokens, max_span_tokens, |span| {
+        parse_span_lang(span, lang)
+    })
 }
 
 /// Span-level ITN dispatch for expression-tagger languages (`fr`/`de`/`es`).
@@ -1119,13 +1180,22 @@ pub fn normalize_sentence_with_max_span_lang(
 /// sufficient here: [`sentence_loop`] only consults the score to break ties
 /// between equal-length spans, and this path yields at most one candidate per
 /// span. Returns `None` for languages without expression taggers.
+///
+/// Gated identically to its only caller, [`sentence_loop_lang`]: with none of
+/// `fr`/`de`/`es` compiled in there is no expression-tagger language left for
+/// it to dispatch to.
+#[cfg(any(feature = "lang-fr", feature = "lang-de", feature = "lang-es"))]
 fn parse_span_lang(span: &str, lang: &str) -> Option<(String, u8)> {
     if span.split_whitespace().count() == 0 {
         return None;
     }
+    #[allow(unreachable_patterns)]
     let result = match lang {
+        #[cfg(feature = "lang-fr")]
         "fr" => try_fr_taggers(span),
+        #[cfg(feature = "lang-de")]
         "de" => try_de_taggers(span),
+        #[cfg(feature = "lang-es")]
         "es" => try_es_taggers(span),
         _ => None,
     }?;
@@ -1153,12 +1223,52 @@ fn is_split_punct(c: char) -> bool {
 
 /// "Hard" punctuation split even in the interior of a word ("1!hello"). These
 /// never occur inside glued numeric/semiotic forms (unlike `.`/`:`/`,`), so
-/// splitting them cannot break decimals, times, or IPs.
+/// splitting them cannot break decimals, times, or IPs. `\u{2019}` is the
+/// curly apostrophe, handled exactly like the straight one so `29th’s` splits
+/// the same way `29th's` already does.
 fn is_interior_hard(c: char) -> bool {
     matches!(
         c,
-        '!' | '?' | '(' | ')' | '[' | ']' | '{' | '}' | '\'' | '\u{2013}' | '§'
+        '!' | '?' | '(' | ')' | '[' | ']' | '{' | '}' | '\'' | '\u{2019}' | '\u{2013}' | '§'
     )
+}
+
+/// Whether the character at `i` inside a word's core splits it into separate
+/// pretokens.
+///
+/// `.` and `,` are context-dependent, which is why they are not in
+/// [`is_interior_hard`]: both glue numeric forms together (`3.14`, `1,000`,
+/// `a.b@x.com`) far more often than they separate words. They split only in
+/// the shapes that cannot be part of one number:
+///
+/// * a run of two or more dots — an ellipsis, never a decimal point
+///   (`114...48`);
+/// * a comma in a token that is not a validly grouped number
+///   (`11:20AM,2:40PM` splits, `1,000,000` does not).
+fn splits_interior(core: &[(usize, char)], i: usize, grouped_number: bool) -> bool {
+    let c = core[i].1;
+    if is_interior_hard(c) {
+        return true;
+    }
+    match c {
+        '.' => (i > 0 && core[i - 1].1 == '.') || core.get(i + 1).is_some_and(|(_, n)| *n == '.'),
+        ',' => !grouped_number,
+        _ => false,
+    }
+}
+
+/// Whether a word's core is a single number with valid thousands grouping
+/// (`1,000,000`), in which case its commas are part of the number.
+fn is_grouped_number(core: &[(usize, char)]) -> bool {
+    let text: String = core.iter().map(|(_, c)| *c).collect();
+    let mut groups = text.split(',');
+    let Some(first) = groups.next() else {
+        return false;
+    };
+    if first.is_empty() || first.len() > 3 || !first.chars().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+    groups.all(|g| g.len() == 3 && g.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// Fold NeMo's double-backtick quotes to a straight double quote so the
@@ -1213,7 +1323,9 @@ fn pretokenize(input: &str) -> Vec<Pretoken> {
         if start < end {
             let core = &chars[start..end];
             let mut run_start = 0usize;
-            let mut flush_run =
+            // Takes `sep`/`out` by `&mut` argument rather than capturing them,
+            // so the closure itself is `Fn` and needs no `mut`.
+            let flush_run =
                 |from: usize, to: usize, sep: &mut &'static str, out: &mut Vec<Pretoken>| {
                     if from < to {
                         let s = core[from].0;
@@ -1231,16 +1343,30 @@ fn pretokenize(input: &str) -> Vec<Pretoken> {
                         *sep = "";
                     }
                 };
-            for i in 0..core.len() {
-                if is_interior_hard(core[i].1) {
-                    flush_run(run_start, i, &mut next_sep, &mut out);
-                    out.push(Pretoken {
-                        text: core[i].1.to_string(),
-                        sep: next_sep,
-                    });
-                    next_sep = "";
-                    run_start = i + 1;
+            let grouped_number = is_grouped_number(core);
+            let mut i = 0usize;
+            while i < core.len() {
+                if !splits_interior(core, i, grouped_number) {
+                    i += 1;
+                    continue;
                 }
+                flush_run(run_start, i, &mut next_sep, &mut out);
+                // An ellipsis stays one pretoken: split into three separate
+                // dots, the last one would glue to the following token and
+                // make "114...48" read ".48" as a decimal.
+                let mut j = i + 1;
+                if core[i].1 == '.' {
+                    while j < core.len() && core[j].1 == '.' {
+                        j += 1;
+                    }
+                }
+                out.push(Pretoken {
+                    text: core[i..j].iter().map(|(_, c)| *c).collect(),
+                    sep: next_sep,
+                });
+                next_sep = "";
+                run_start = j;
+                i = j;
             }
             flush_run(run_start, core.len(), &mut next_sep, &mut out);
         }
@@ -1337,11 +1463,17 @@ where
 /// hard-punctuation mark that would otherwise glue to the next word ("one!" +
 /// "hello" → "one! hello"), matching NeMo's punctuation post-processing.
 fn push_detokenized(out: &mut String, sep: &str, text: &str) {
+    // A comma or ellipsis that the pretokenizer split out of the middle of a
+    // word ("11:20AM,2:40PM", "114...48") separates two normalized pieces, so
+    // it needs the space it never had in the input. A *single* trailing dot is
+    // excluded: it also occurs before a decimal's digits (".5"), where a space
+    // would be wrong.
+    let closes = matches!(
+        out.chars().last(),
+        Some('!' | '?' | ')' | ']' | '}' | ',' | '\u{2013}')
+    ) || out.ends_with("..");
     let glue_after_close = sep.is_empty()
-        && matches!(
-            out.chars().last(),
-            Some('!' | '?' | ')' | ']' | '}' | '\u{2013}')
-        )
+        && closes
         && text
             .chars()
             .next()
@@ -1372,6 +1504,74 @@ fn normalize_sentence_inner(
     sentence_loop(&pretokens, max_span_tokens, |span| {
         parse_span(span, concat_compound, disable_bare_second)
     })
+}
+
+/// Language codes whose NeMo parity grammars this build embeds — exactly the
+/// codes for which [`tn_fst`] can return a value.
+///
+/// Chosen at compile time by the `fst-*` features (see the `bundle` feature in
+/// Cargo.toml). Empty when the crate is built without any of them.
+pub const FST_LANGUAGES: &[&str] = &[
+    #[cfg(feature = "fst-de")]
+    "de",
+    #[cfg(feature = "fst-en")]
+    "en",
+    #[cfg(feature = "fst-es")]
+    "es",
+    #[cfg(feature = "fst-fr")]
+    "fr",
+    #[cfg(feature = "fst-hi")]
+    "hi",
+    #[cfg(feature = "fst-ja")]
+    "ja",
+    #[cfg(feature = "fst-zh")]
+    "zh",
+];
+
+/// Byte-exact NeMo Text Normalization through the compiled-FST engine.
+///
+/// Returns `None` when `lang` is not in [`FST_LANGUAGES`], so a caller can
+/// fall back to the rule-based [`tn_normalize_lang`]. Every binding
+/// (C FFI, Swift/Kotlin, Python, wasm) forwards to this one function, so the
+/// per-language `#[cfg]`s live here and nowhere else.
+///
+/// ```
+/// # #[cfg(feature = "fst-en")]
+/// # {
+/// use text_processing_rs::tn_fst;
+/// assert_eq!(tn_fst("$2", "en").as_deref(), Some("two dollars"));
+/// assert_eq!(tn_fst("$2", "qq"), None);
+/// # }
+/// ```
+#[cfg(feature = "_fst")]
+pub fn tn_fst(input: &str, lang: &str) -> Option<String> {
+    #[allow(unreachable_patterns)]
+    Some(match lang {
+        #[cfg(feature = "fst-en")]
+        "en" => fst::en::normalize(input),
+        #[cfg(feature = "fst-zh")]
+        "zh" => fst::zh::normalize(input),
+        #[cfg(feature = "fst-ja")]
+        "ja" => fst::ja::normalize(input),
+        #[cfg(feature = "fst-fr")]
+        "fr" => fst::fr::normalize(input),
+        #[cfg(feature = "fst-es")]
+        "es" => fst::es::normalize(input),
+        #[cfg(feature = "fst-de")]
+        "de" => fst::de::normalize(input),
+        #[cfg(feature = "fst-hi")]
+        "hi" => fst::hi::normalize(input),
+        _ => return None,
+    })
+}
+
+/// Byte-exact NeMo Text Normalization through the compiled-FST engine.
+///
+/// This build embeds no grammars (no `fst-*` feature), so it always returns
+/// `None` — the ABI and signature stay the same either way.
+#[cfg(not(feature = "_fst"))]
+pub fn tn_fst(_input: &str, _lang: &str) -> Option<String> {
+    None
 }
 
 // ── Text Normalization (written → spoken) ─────────────────────────────
@@ -1528,8 +1728,11 @@ pub fn tn_normalize_sentence(input: &str) -> String {
 /// ```
 /// use text_processing_rs::tn_normalize_lang;
 ///
-/// assert_eq!(tn_normalize_lang("123", "fr"), "cent vingt-trois");
 /// assert_eq!(tn_normalize_lang("123", "en"), "one hundred and twenty three");
+/// # #[cfg(feature = "lang-fr")]
+/// # {
+/// assert_eq!(tn_normalize_lang("123", "fr"), "cent vingt-trois");
+/// # }
 /// ```
 pub fn tn_normalize_lang(input: &str, lang: &str) -> String {
     tn_normalize_for_lang(input, lang)

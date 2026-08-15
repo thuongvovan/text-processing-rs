@@ -1,0 +1,12 @@
+# Binding-generation config. The crate keeps its `_uniffi` name (which drives
+# the FFI symbol prefix and library file names), but the names users actually
+# see are cleaned up here.
+[bindings.swift]
+# Users write `import TextProcessing`; the low-level C module is
+# `TextProcessingFFI`.
+module_name = "TextProcessing"
+ffi_module_name = "TextProcessingFFI"
+
+[bindings.kotlin]
+# Users write `import textprocessing.*`.
+package_name = "textprocessing"

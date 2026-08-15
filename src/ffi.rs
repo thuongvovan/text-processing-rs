@@ -465,9 +465,9 @@ pub unsafe extern "C" fn nemo_tn_normalize_sentence_with_max_span_lang(
 /// Byte-exact NeMo TN via the compiled-FST engine, for `lang` in
 /// {en, zh, ja, fr, es, de, hi}.
 ///
-/// Returns `NULL` when the crate was built without the `fst-engine` feature or
-/// the language is unsupported, so callers can fall back to the rule-based
-/// `nemo_tn_normalize_lang`. The ABI is stable regardless of the feature.
+/// Returns `NULL` when this build embeds no grammar for `lang` (see the
+/// `fst-*` features), so callers can fall back to the rule-based
+/// `nemo_tn_normalize_lang`. The ABI is stable regardless of the features.
 ///
 /// # Safety
 /// - `input` and `lang` must be valid null-terminated UTF-8 strings
@@ -485,7 +485,7 @@ pub unsafe extern "C" fn nemo_tn_fst(input: *const c_char, lang: *const c_char) 
         Ok(s) => s,
         Err(_) => return ptr::null_mut(),
     };
-    match fst_normalize(input_str, lang_str) {
+    match crate::tn_fst(input_str, lang_str) {
         Some(result) => match CString::new(result) {
             Ok(c_string) => c_string.into_raw(),
             Err(_) => ptr::null_mut(),
@@ -494,25 +494,8 @@ pub unsafe extern "C" fn nemo_tn_fst(input: *const c_char, lang: *const c_char) 
     }
 }
 
-#[cfg(feature = "fst-engine")]
-fn fst_normalize(input: &str, lang: &str) -> Option<String> {
-    use crate::fst;
-    Some(match lang {
-        "en" => fst::en::normalize(input),
-        "zh" => fst::zh::normalize(input),
-        "ja" => fst::ja::normalize(input),
-        "fr" => fst::fr::normalize(input),
-        "es" => fst::es::normalize(input),
-        "de" => fst::de::normalize(input),
-        "hi" => fst::hi::normalize(input),
-        _ => return None,
-    })
-}
-
-#[cfg(not(feature = "fst-engine"))]
-fn fst_normalize(_input: &str, _lang: &str) -> Option<String> {
-    None
-}
+// Dispatch lives in the core (`crate::tn_fst`) so the per-language `#[cfg]`s
+// exist in exactly one place; this file only marshals strings.
 
 #[cfg(test)]
 mod tests {
@@ -530,7 +513,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "fst-engine")]
+    #[cfg(feature = "fst-en")]
     #[test]
     fn test_ffi_tn_fst() {
         unsafe {
@@ -601,6 +584,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(all(feature = "lang-fr", feature = "lang-zh"))]
     fn test_ffi_normalize_sentence_lang() {
         unsafe {
             // Sliding-window language (fr): span within a larger sentence.

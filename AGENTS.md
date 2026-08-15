@@ -7,6 +7,9 @@ cargo build                      # Build project
 cargo build --release            # Release build
 cargo build --features ffi       # Build with C FFI bindings
 cargo build --features wasm --target wasm32-unknown-unknown  # Build for WebAssembly
+cargo test -p text_processing_uniffi  # Test the Swift/Kotlin binding surface
+scripts/build.sh                 # Regenerate the committed apple/ + web/ payloads
+cargo test --no-default-features --features bundle   # what the bindings actually ship
 cargo test                       # Run all tests
 cargo test --test en_tests       # Run a single integration test file
 cargo test en_tn_tests::test_name  # Run a single test by name
@@ -23,10 +26,14 @@ cargo clippy --all-targets       # Lint
 - **src/wasm.rs**: JavaScript-callable wasm bindings (gated by `wasm` feature)
 - **src/lib.rs**: Public API entry point — `normalize()` dispatches to taggers in specificity order
 - **tests/**: Integration tests (per-language ITN/TN suites + `extensive_tests.rs` edge cases)
-- **swift/**, **swift-test/**: Swift consumer package and tests for the FFI surface
-- **wasm-tests/**: Browser/Node tests against the wasm build
-- **scripts/**: Build helpers (e.g. `set-wasm-package-name.mjs`)
-- **build-xcframework.sh**: Builds an `.xcframework` for Apple platform consumers
+- **bindings/uniffi/**: Swift + Kotlin binding surface (uniffi, proc-macro mode)
+- **bindings/python/**: Python binding surface (PyO3), built by pip via maturin
+- **apple/**, **Package.swift**: committed XCFramework + SwiftPM package (regenerate with `scripts/build_apple.sh`)
+- **web/**, **package.json**: committed wasm payload for npm (regenerate with `scripts/build_web.sh`)
+- **android/**: Gradle library module; builds the Rust core at the consumer's build time
+- **swift-test/**: Swift CLI/smoke tests against the C FFI surface (`src/ffi.rs`)
+- **wasm-tests/**: Node smoke test against the committed `web/node/` payload
+- **scripts/**: `build.sh` (all committed artifacts), `build_apple.sh`, `build_web.sh`, `build_python.sh`
 
 ### Processing Pipeline
 

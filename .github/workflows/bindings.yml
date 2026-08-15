@@ -1,0 +1,134 @@
+name: Bindings
+
+# Verifies every binding surface: the two that ship prebuilt (Apple, Web) are
+# rebuilt from scratch and checked against what is committed, so a core change
+# that was not followed by `scripts/build.sh` fails here instead of silently
+# shipping a stale artifact. The two that build at install time (Python,
+# Android) are exercised the same way a consumer would.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  uniffi:
+    name: UniFFI crate (Swift/Kotlin surface)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: uniffi
+      # Every meaningful feature mode: the shipped bundle, nothing at all,
+      # and all seven grammars. A per-language `#[cfg]` that only compiles in
+      # one of them fails here.
+      - run: cargo test -p text_processing_uniffi --no-default-features --features bundle
+      - run: cargo test -p text_processing_uniffi --no-default-features
+      - run: cargo test -p text_processing_uniffi --no-default-features --features fst-engine
+      - name: Kotlin bindings generate
+        run: |
+          cargo build -p text_processing_uniffi --release --no-default-features --features bundle
+          cargo run -q -p text_processing_uniffi --bin uniffi-bindgen -- \
+            generate --library target/release/libtext_processing_uniffi.so \
+            --language kotlin --out-dir target/uniffi/kotlin
+          test -s target/uniffi/kotlin/textprocessing/text_processing_uniffi.kt
+
+  apple:
+    name: Apple XCFramework + SwiftPM
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple
+      - name: Build XCFramework
+        run: scripts/build_apple.sh
+      # The Swift wrapper is generated from the crate, so a drift here means
+      # the committed apple/ payload no longer matches the Rust surface.
+      - name: Committed Swift wrapper is up to date
+        run: git diff --exit-code -- apple/Sources
+      - name: Build the Swift package
+        run: swift build
+
+  web:
+    name: Web / Node npm payload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: web
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: scripts/build_web.sh
+      # Smoke-tests web/node/ through a real CommonJS require().
+      - run: npm test
+
+  python:
+    name: Python wheel (pip install path)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: python
+      # Installs the repo exactly as `pip install <git url>` would, via the
+      # root pyproject.toml + maturin.
+      - run: pip install .
+      - name: Smoke test
+        run: |
+          python - <<'EOF'
+          import text_processing_rs as tp
+          assert tp.normalize("two hundred") == "200"
+          assert tp.normalize_sentence("I have twenty one apples") == "I have 21 apples"
+          assert tp.tn_normalize("$5.50") == "five dollars fifty cents"
+          # The shipped bundle: English grammars only (see Cargo.toml).
+          assert tp.fst_languages() == ["en"], tp.fst_languages()
+          assert tp.tn_fst("$2", "en") == "two dollars"
+          assert tp.tn_fst("$2", "zh") is None
+          # An unbundled language falls back to English, it does not fail.
+          assert tp.normalize_sentence("j'ai vingt et un ans", "fr") == "j'ai vingt et un ans"
+          assert tp.normalize("seven eighty eight", concat_compound_numbers=True) == "788"
+          try:
+              tp.normalize("x", "fr", concat_compound_numbers=True)
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("English-only option should reject lang='fr'")
+          print("python smoke test passed")
+          EOF
+
+  android:
+    name: Android library (Gradle builds Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+      - run: cargo install cargo-ndk
+      - name: Assemble the AAR
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon

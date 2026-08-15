@@ -20,7 +20,7 @@ lazy_static! {
 /// Normalize written-form Japanese (ja) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-ja")]
 /// # {
 /// use text_processing_rs::fst::ja;
 /// assert_eq!(ja::normalize("1"), "一");

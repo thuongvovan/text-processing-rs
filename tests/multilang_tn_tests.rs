@@ -3,6 +3,8 @@
 //! Tests the language dispatch API: tn_normalize_lang() and tn_normalize_sentence_lang().
 //! Ensures all 6 languages are wired up and producing correct output through the public API.
 
+#![cfg(feature = "langs-all")]
+
 use text_processing_rs::{tn_normalize_lang, tn_normalize_sentence_lang};
 
 // ── French ───────────────────────────────────────────────────────────

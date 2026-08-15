@@ -20,7 +20,7 @@ lazy_static! {
 /// Normalize written-form Spanish (es) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-es")]
 /// # {
 /// use text_processing_rs::fst::es;
 /// assert_eq!(es::normalize("2"), "dos");

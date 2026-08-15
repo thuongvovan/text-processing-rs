@@ -22,7 +22,7 @@ lazy_static! {
 /// Normalize written-form Hindi (hi) to spoken form.
 ///
 /// ```
-/// # #[cfg(feature = "fst-engine")]
+/// # #[cfg(feature = "fst-hi")]
 /// # {
 /// use text_processing_rs::fst::hi;
 /// assert_eq!(hi::normalize("4 चौके"), "चार चौके");

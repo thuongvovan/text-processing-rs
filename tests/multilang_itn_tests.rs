@@ -8,6 +8,8 @@
 //! - en/fr/de/es: expression-level taggers scanned with the sliding window.
 //! - hi/ja/zh: whole-sentence scanning taggers (sentence == single-expression).
 
+#![cfg(feature = "langs-all")]
+
 use text_processing_rs::{normalize_sentence_lang, normalize_sentence_with_max_span_lang};
 
 // ── French (sliding-window taggers) ──────────────────────────────────
