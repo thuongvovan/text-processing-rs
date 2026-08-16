@@ -30,5 +30,67 @@ lazy_static! {
 /// # }
 /// ```
 pub fn normalize(input: &str) -> String {
-    driver::normalize(&CLASSIFY, &VERBALIZE, Some(&POST), input, " ")
+    let input = join_spaced_currency_amounts(input);
+    driver::normalize(&CLASSIFY, &VERBALIZE, Some(&POST), &input, " ")
+}
+
+/// Join a currency symbol to the numeric amount that follows it so the NeMo
+/// grammar classifies `$ 5` the same way as `$5` instead of verbalizing the
+/// two tokens independently as "dollar five".
+fn join_spaced_currency_amounts(input: &str) -> String {
+    let mut output = String::with_capacity(input.len());
+    let mut index = 0;
+
+    while index < input.len() {
+        let Some(ch) = input[index..].chars().next() else {
+            break;
+        };
+        output.push(ch);
+        index += ch.len_utf8();
+
+        if !matches!(ch, '$' | '€' | '£' | '¥' | '₩') {
+            continue;
+        }
+
+        let mut amount_start = index;
+        while let Some(next) = input[amount_start..].chars().next() {
+            if !next.is_whitespace() {
+                break;
+            }
+            amount_start += next.len_utf8();
+        }
+
+        if amount_start > index && starts_numeric_amount(&input[amount_start..]) {
+            index = amount_start;
+        }
+    }
+
+    output
+}
+
+fn starts_numeric_amount(input: &str) -> bool {
+    let mut chars = input.chars();
+    match chars.next() {
+        Some(ch) if ch.is_ascii_digit() => true,
+        Some('.') => chars.next().is_some_and(|ch| ch.is_ascii_digit()),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_space_between_currency_and_amount() {
+        assert_eq!(
+            normalize("It’s going to be $ 5"),
+            "It’s going to be five dollars"
+        );
+        assert_eq!(normalize("US$ 1"), "one us dollar");
+        assert_eq!(normalize("€ 100"), "one hundred euros");
+        assert_eq!(normalize("£ 1"), "one pound");
+        assert_eq!(normalize("¥ 500"), "five hundred yen");
+        assert_eq!(normalize("₩ 2"), "two won");
+    }
 }

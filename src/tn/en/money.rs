@@ -378,6 +378,16 @@ mod tests {
     }
 
     #[test]
+    fn test_space_between_currency_and_amount() {
+        assert_eq!(parse("$ 5"), Some("five dollars".to_string()));
+        assert_eq!(parse("US$ 1"), Some("one us dollar".to_string()));
+        assert_eq!(parse("€ 100"), Some("one hundred euros".to_string()));
+        assert_eq!(parse("£ 1"), Some("one pound".to_string()));
+        assert_eq!(parse("¥ 500"), Some("five hundred yen".to_string()));
+        assert_eq!(parse("₩ 2"), Some("two won".to_string()));
+    }
+
+    #[test]
     fn test_trailing_dot() {
         // "$5." should not panic — empty cents treated as zero
         assert_eq!(parse("$5."), Some("five dollars".to_string()));

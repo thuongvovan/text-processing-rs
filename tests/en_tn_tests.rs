@@ -192,6 +192,10 @@ fn test_tn_sentence_mixed() {
         tn_normalize_sentence("I paid $5 for 23 items"),
         "I paid five dollars for twenty three items"
     );
+    assert_eq!(
+        tn_normalize_sentence("It’s going to be $ 5"),
+        "It’s going to be five dollars"
+    );
     assert_eq!(tn_normalize_sentence("hello world"), "hello world");
     assert_eq!(tn_normalize_sentence(""), "");
 }
