@@ -1655,7 +1655,14 @@ fn tn_parse_span(span: &str) -> Option<(String, u8)> {
     if let Some(result) = tn::en::roman::parse(span) {
         return Some((result, 94));
     }
-    if let Some(result) = tn::en::money::parse(span) {
+    // A trailing dot on a sentence span is punctuation, not an empty decimal
+    // fraction. Let the shorter money span match so the dot is preserved.
+    let money = if span.ends_with('.') {
+        None
+    } else {
+        tn::en::money::parse(span)
+    };
+    if let Some(result) = money {
         return Some((result, 95));
     }
     if let Some(result) = tn::en::measure::parse(span) {

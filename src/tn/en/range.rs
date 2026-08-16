@@ -94,7 +94,7 @@ fn cardinal(s: &str) -> Option<String> {
 }
 
 fn starts_currency(s: &str) -> bool {
-    matches!(s.chars().next(), Some('$' | '€' | '£' | '¥' | '₩'))
+    s.starts_with("US$") || matches!(s.chars().next(), Some('$' | '€' | '£' | '¥' | '₩'))
 }
 
 fn is_all_digits(s: &str) -> bool {
@@ -148,6 +148,10 @@ mod tests {
         assert_eq!(
             parse("$250-$300"),
             Some("two hundred and fifty dollars to three hundred dollars".to_string())
+        );
+        assert_eq!(
+            parse("US$ 5 - US$ 10"),
+            Some("five us dollars to ten us dollars".to_string())
         );
     }
 

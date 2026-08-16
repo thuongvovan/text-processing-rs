@@ -196,6 +196,14 @@ fn test_tn_sentence_mixed() {
         tn_normalize_sentence("It’s going to be $ 5"),
         "It’s going to be five dollars"
     );
+    assert_eq!(
+        tn_normalize_sentence("Pay $ 5, then € 6."),
+        "Pay five dollars, then six euros."
+    );
+    assert_eq!(
+        tn_normalize_sentence("Revenue was $ 1,234.5 million."),
+        "Revenue was one thousand two hundred thirty four point five million dollars."
+    );
     assert_eq!(tn_normalize_sentence("hello world"), "hello world");
     assert_eq!(tn_normalize_sentence(""), "");
 }

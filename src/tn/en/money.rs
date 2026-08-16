@@ -131,13 +131,9 @@ pub fn parse(input: &str) -> Option<String> {
     // Check for scale suffix: "$2.5 billion"
     let (amount_str, scale) = extract_scale(rest);
 
-    // Without a scale suffix, the amount must be purely numeric (digits, dots, commas).
-    // This prevents "$10.20 on March 8" from matching as money and consuming trailing words.
-    if scale.is_none()
-        && !amount_str
-            .chars()
-            .all(|c| c.is_ascii_digit() || c == '.' || c == ',')
-    {
+    // Reject malformed punctuation instead of silently deleting it and changing
+    // the value (`$1,23` must not become `$123`, nor `$1.2.3` become `$1.23`).
+    if !is_valid_amount(amount_str, scale.is_none()) {
         return None;
     }
 
@@ -146,19 +142,25 @@ pub fn parse(input: &str) -> Option<String> {
         // With scale: "$2.5 billion" → "two point five billion dollars"
         // The multiplier before a scale word is not a final group, so it takes
         // no "and" (`₩460 billion` → "four hundred sixty billion won").
-        if amount_str.contains('.') {
-            let parts: Vec<&str> = amount_str.splitn(2, '.').collect();
-            if parts.len() == 2 {
-                let int_val: i64 = parts[0].parse().ok()?;
-                let frac_words = spell_digits(parts[1]);
-                return Some(format!(
-                    "{} point {} {} {}",
-                    number_to_words(int_val),
-                    frac_words,
-                    scale_word,
-                    currency.plural
-                ));
-            }
+        if let Some((integer, fraction)) = amount_str.split_once('.') {
+            let clean: String = integer.chars().filter(|c| *c != ',').collect();
+            let integer_words = if clean.is_empty() {
+                String::new()
+            } else {
+                number_to_words(clean.parse().ok()?)
+            };
+            let prefix = if integer_words.is_empty() {
+                "point".to_string()
+            } else {
+                format!("{} point", integer_words)
+            };
+            return Some(format!(
+                "{} {} {} {}",
+                prefix,
+                spell_digits(fraction),
+                scale_word,
+                currency.plural
+            ));
         } else {
             let clean: String = amount_str.chars().filter(|c| *c != ',').collect();
             let n: i64 = clean.parse().ok()?;
@@ -184,6 +186,44 @@ pub fn parse(input: &str) -> Option<String> {
         };
         Some(format!("{} {}", amount_words(n), unit))
     }
+}
+
+/// Validate an unsigned English-form amount. Commas, when present, must form
+/// three-digit groups; at most one decimal point is allowed. A trailing point
+/// is accepted only for a plain amount (`$5.`), not before a scale word.
+fn is_valid_amount(input: &str, allow_trailing_point: bool) -> bool {
+    let Some((integer, fraction)) = input.split_once('.') else {
+        return is_valid_integer(input);
+    };
+
+    if fraction.contains('.')
+        || !fraction.chars().all(|c| c.is_ascii_digit())
+        || (fraction.is_empty() && !allow_trailing_point)
+    {
+        return false;
+    }
+
+    if integer.is_empty() {
+        return !fraction.is_empty();
+    }
+    is_valid_integer(integer)
+}
+
+fn is_valid_integer(input: &str) -> bool {
+    if input.is_empty() {
+        return false;
+    }
+    if !input.contains(',') {
+        return input.chars().all(|c| c.is_ascii_digit());
+    }
+
+    let mut groups = input.split(',');
+    let Some(first) = groups.next() else {
+        return false;
+    };
+    (1..=3).contains(&first.len())
+        && first.chars().all(|c| c.is_ascii_digit())
+        && groups.all(|group| group.len() == 3 && group.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// Money over a period abbreviation: `$20/mo` → "twenty dollars per month".
@@ -368,6 +408,14 @@ mod tests {
         );
         // Single-letter magnitude abbreviation.
         assert_eq!(parse("¥30b"), Some("thirty billion yen".to_string()));
+        assert_eq!(
+            parse("$1,234.5 million"),
+            Some("one thousand two hundred thirty four point five million dollars".to_string())
+        );
+        assert_eq!(
+            parse("$.5 million"),
+            Some("point five million dollars".to_string())
+        );
     }
 
     #[test]
@@ -380,11 +428,27 @@ mod tests {
     #[test]
     fn test_space_between_currency_and_amount() {
         assert_eq!(parse("$ 5"), Some("five dollars".to_string()));
+        assert_eq!(parse("$  5"), Some("five dollars".to_string()));
+        assert_eq!(parse("$\t5"), Some("five dollars".to_string()));
+        assert_eq!(parse("$\u{00a0}5"), Some("five dollars".to_string()));
+        assert_eq!(parse("$\u{2009}5"), Some("five dollars".to_string()));
         assert_eq!(parse("US$ 1"), Some("one us dollar".to_string()));
         assert_eq!(parse("€ 100"), Some("one hundred euros".to_string()));
         assert_eq!(parse("£ 1"), Some("one pound".to_string()));
         assert_eq!(parse("¥ 500"), Some("five hundred yen".to_string()));
         assert_eq!(parse("₩ 2"), Some("two won".to_string()));
+    }
+
+    #[test]
+    fn test_spaces_around_rate_separator() {
+        assert_eq!(
+            parse("$ 20/ mo"),
+            Some("twenty dollars per month".to_string())
+        );
+        assert_eq!(
+            parse("$ 20 / mo"),
+            Some("twenty dollars per month".to_string())
+        );
     }
 
     #[test]
@@ -400,5 +464,11 @@ mod tests {
         assert_eq!(parse("hello"), None);
         assert_eq!(parse("123"), None);
         assert_eq!(parse("$"), None);
+        assert_eq!(parse("$."), None);
+        assert_eq!(parse("$1,23"), None);
+        assert_eq!(parse("$1,,000"), None);
+        assert_eq!(parse("$12,34.56"), None);
+        assert_eq!(parse("$1.234,56"), None);
+        assert_eq!(parse("$1.2.3"), None);
     }
 }
