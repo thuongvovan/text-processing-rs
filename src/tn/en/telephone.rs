@@ -93,11 +93,9 @@ fn split_phone_groups(input: &str) -> Vec<String> {
     for c in input.chars() {
         match c {
             '0'..='9' => current.push(c),
-            '-' | '.' | ' ' | '(' | ')' => {
-                if !current.is_empty() {
-                    groups.push(current.clone());
-                    current.clear();
-                }
+            '-' | '.' | ' ' | '(' | ')' if !current.is_empty() => {
+                groups.push(current.clone());
+                current.clear();
             }
             _ => {}
         }

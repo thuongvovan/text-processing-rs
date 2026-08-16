@@ -84,7 +84,7 @@ fn extract_prefix<'a>(tokens: &'a [&'a str]) -> (Option<String>, &'a [&'a str]) 
             let candidate = remaining[..end].join(" ");
             if let Some(num) = cardinal::words_to_number(&candidate) {
                 let num = num as i64;
-                if num >= 10 && num <= 999 {
+                if (10..=999).contains(&num) {
                     // Verify the next token after the country code is a digit
                     let after = &remaining[end..];
                     if !after.is_empty()
@@ -128,7 +128,7 @@ fn tokens_to_digits(tokens: &[&str]) -> Option<Vec<u8>> {
             let compound = format!("{} y {}", t, tokens[i + 2]);
             if let Some(num) = cardinal::words_to_number(&compound) {
                 let num = num as u64;
-                if num >= 10 && num <= 99 {
+                if (10..=99).contains(&num) {
                     digits.push((num / 10) as u8);
                     digits.push((num % 10) as u8);
                     i += 3;
@@ -140,7 +140,7 @@ fn tokens_to_digits(tokens: &[&str]) -> Option<Vec<u8>> {
         // Single compound word (veintitrés → 23)
         if let Some(num) = cardinal::words_to_number(t) {
             let num = num as u64;
-            if num >= 10 && num <= 99 {
+            if (10..=99).contains(&num) {
                 digits.push((num / 10) as u8);
                 digits.push((num % 10) as u8);
             } else if num <= 9 {

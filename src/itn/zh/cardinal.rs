@@ -116,10 +116,8 @@ pub fn zh_to_number(input: &str) -> Option<i64> {
         result += parse_sub_wan(remaining)?;
     }
 
-    if result == 0 && !chars.iter().any(|&c| c == '零' || c == '〇') {
-        if chars.is_empty() {
-            return None;
-        }
+    if result == 0 && !chars.iter().any(|&c| c == '零' || c == '〇') && chars.is_empty() {
+        return None;
     }
 
     Some(result)
@@ -259,7 +257,7 @@ pub fn format_with_commas(n: i64) -> String {
 
     let negative = n < 0;
     let mut num = if negative {
-        (n as i128).abs() as u64
+        (n as i128).unsigned_abs() as u64
     } else {
         n as u64
     };

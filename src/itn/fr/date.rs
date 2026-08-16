@@ -51,10 +51,9 @@ fn parse_day_month_year(input: &str) -> Option<String> {
             // Parse day
             let day_str = if day_part == &"premier" || day_part == &"première" {
                 "1ᵉʳ".to_string()
-            } else if let Some(day_num) = words_to_number(day_part) {
-                (day_num as i64).to_string()
             } else {
-                return None;
+                let day_num = words_to_number(day_part)?;
+                (day_num as i64).to_string()
             };
 
             // Parse year if present
@@ -82,10 +81,9 @@ fn parse_day_month(input: &str) -> Option<String> {
                 // Parse day
                 let day_str = if day_part == "premier" || day_part == "première" {
                     "1ᵉʳ".to_string()
-                } else if let Some(day_num) = words_to_number(day_part) {
-                    (day_num as i64).to_string()
                 } else {
-                    return None;
+                    let day_num = words_to_number(day_part)?;
+                    (day_num as i64).to_string()
                 };
 
                 return Some(format!("{} {}", day_str, month));

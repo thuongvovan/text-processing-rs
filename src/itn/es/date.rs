@@ -127,14 +127,14 @@ fn extract_prefix(input: &str) -> (Option<&str>, &str) {
     let trimmed = input.trim();
 
     // Check for "el"
-    if trimmed.starts_with("el ") {
-        return (Some("el"), trimmed[3..].trim());
+    if let Some(rest) = trimmed.strip_prefix("el ") {
+        return (Some("el"), rest.trim());
     }
 
     // Check for day of week
     for &dow in &DAYS_OF_WEEK {
-        if trimmed.starts_with(dow) {
-            let rest = trimmed[dow.len()..].trim();
+        if let Some(after_day) = trimmed.strip_prefix(dow) {
+            let rest = after_day.trim();
             return (Some(dow), rest);
         }
     }

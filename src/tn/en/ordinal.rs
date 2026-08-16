@@ -19,10 +19,9 @@ pub fn parse(input: &str) -> Option<String> {
         (s, "nd")
     } else if let Some(s) = trimmed.strip_suffix("rd") {
         (s, "rd")
-    } else if let Some(s) = trimmed.strip_suffix("th") {
-        (s, "th")
     } else {
-        return None;
+        let s = trimmed.strip_suffix("th")?;
+        (s, "th")
     };
 
     // The part before the suffix must be digits (comma grouping allowed:

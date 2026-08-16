@@ -171,7 +171,7 @@ fn score_multi_candidate(content: &str, lang: &str) -> Stat {
         let lang = lang.to_string();
         let got = panic::catch_unwind(move || tn_normalize_sentence_lang(&input, &lang));
         match got {
-            Ok(g) if candidates.iter().any(|c| *c == g) => stat.pass += 1,
+            Ok(g) if candidates.contains(&g) => stat.pass += 1,
             Ok(_) => {}
             Err(_) => stat.panics += 1,
         }

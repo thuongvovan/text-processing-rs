@@ -43,12 +43,10 @@ fn process_currency(input: &str, currency_name: &str, symbol: &str) -> String {
         let before_chars: Vec<char> = before.chars().collect();
 
         // For 元: skip if preceded by 公 or 纪 (公元, 公元前, 纪元)
-        if currency_name == "元" {
-            if before.ends_with('公') || before.ends_with('纪') {
-                result.push_str(&remaining[..pos + currency_name.len()]);
-                remaining = &remaining[pos + currency_name.len()..];
-                continue;
-            }
+        if currency_name == "元" && (before.ends_with('公') || before.ends_with('纪')) {
+            result.push_str(&remaining[..pos + currency_name.len()]);
+            remaining = &remaining[pos + currency_name.len()..];
+            continue;
         }
 
         // Scan backwards for Chinese numerals or decimal point characters

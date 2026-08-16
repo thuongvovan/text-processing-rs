@@ -14,11 +14,11 @@ use super::cardinal;
 
 /// Check if the words starting at `start` contain a scale word.
 fn has_scale_word(words: &[&str], start: usize) -> bool {
-    for j in start..words.len() {
-        if cardinal::scale_value(words[j]).is_some() {
+    for &word in words.iter().skip(start) {
+        if cardinal::scale_value(word).is_some() {
             return true;
         }
-        if !cardinal::is_hi_number_word(words[j]) && !cardinal::is_modifier(words[j]) {
+        if !cardinal::is_hi_number_word(word) && !cardinal::is_modifier(word) {
             break;
         }
     }
@@ -116,13 +116,13 @@ fn try_parse_bata_fraction(words: &[&str], start: usize) -> Option<(String, usiz
     let mut bata_pos = None;
     let max_look = (start + 12).min(words.len());
 
-    for j in start..max_look {
-        if words[j] == "बटा" {
+    for (j, &word) in words.iter().enumerate().take(max_look).skip(start) {
+        if word == "बटा" {
             bata_pos = Some(j);
             break;
         }
         // Stop looking if we hit a non-number, non-modifier word
-        if !cardinal::is_hi_number_word(words[j]) && !cardinal::is_modifier(words[j]) {
+        if !cardinal::is_hi_number_word(word) && !cardinal::is_modifier(word) {
             break;
         }
     }
@@ -177,12 +177,12 @@ fn try_parse_sahi_fraction(words: &[&str], start: usize) -> Option<(String, usiz
     let mut sahi_pos = None;
     let max_look = (start + 12).min(words.len());
 
-    for j in start..max_look {
-        if words[j] == "सही" {
+    for (j, &word) in words.iter().enumerate().take(max_look).skip(start) {
+        if word == "सही" {
             sahi_pos = Some(j);
             break;
         }
-        if !cardinal::is_hi_number_word(words[j]) && !cardinal::is_modifier(words[j]) {
+        if !cardinal::is_hi_number_word(word) && !cardinal::is_modifier(word) {
             break;
         }
     }

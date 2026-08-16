@@ -94,7 +94,7 @@ fn extract_period_and_tz(original: &str, input_lower: &str) -> (String, String, 
             let period_start = time_original.len().saturating_sub(*len);
             let orig_suffix = &time_original[period_start..];
 
-            period = format_period_with_case(orig_suffix, *pattern);
+            period = format_period_with_case(orig_suffix, pattern);
             time_part = time_part[..time_part.len() - len].trim().to_string();
             break;
         }
@@ -228,11 +228,7 @@ fn parse_to_pattern(original: &str, input: &str, period: &str, timezone: &str) -
                         let last_word = min_words[min_words.len() - 1];
                         if let Some(minutes_before) = words_to_number(last_word) {
                             let minutes_before = minutes_before as i64;
-                            if minutes_before >= 1
-                                && minutes_before <= 59
-                                && hour_val >= 1
-                                && hour_val <= 24
-                            {
+                            if (1..=59).contains(&minutes_before) && (1..=24).contains(&hour_val) {
                                 let prev_hour = if hour_val == 1 { 12 } else { hour_val - 1 };
                                 let minute = 60 - minutes_before;
                                 // Get prefix from original text to preserve casing
@@ -274,7 +270,7 @@ fn parse_standard_time(input: &str, period: &str, timezone: &str) -> Option<Stri
             return None;
         }
         let hour = words_to_number(words[0])? as i64;
-        if hour >= 1 && hour <= 24 {
+        if (1..=24).contains(&hour) {
             return Some(format_time(hour, 0, period, timezone));
         }
         return None;
@@ -287,7 +283,7 @@ fn parse_standard_time(input: &str, period: &str, timezone: &str) -> Option<Stri
     let hour = parse_simple_hour(hour_word)?;
 
     // Without am/pm, only allow 1-12 as hours (clock hours)
-    if period.is_empty() && timezone.is_empty() && (hour < 1 || hour > 12) {
+    if period.is_empty() && timezone.is_empty() && !(1..=12).contains(&hour) {
         return None;
     }
 
@@ -298,13 +294,15 @@ fn parse_standard_time(input: &str, period: &str, timezone: &str) -> Option<Stri
     // Without am/pm, avoid matching patterns that look like historical years
     // e.g., "eleven fifty five" should be year 1155, not time 11:55
     // This applies when hour is 10-19 and minute forms a two-digit number
-    if period.is_empty() && timezone.is_empty() {
-        if hour >= 10 && hour <= 19 && minute >= 10 && minute <= 99 {
-            return None;
-        }
+    if period.is_empty()
+        && timezone.is_empty()
+        && (10..=19).contains(&hour)
+        && (10..=99).contains(&minute)
+    {
+        return None;
     }
 
-    if minute >= 0 && minute < 60 {
+    if (0..60).contains(&minute) {
         Some(format_time(hour, minute, period, timezone))
     } else {
         None
@@ -343,7 +341,7 @@ fn parse_minute(input: &str) -> Option<i64> {
     if words.len() == 2 && (words[0] == "o" || words[0] == "oh") {
         let digit_word = words[1];
         let minute = words_to_number(digit_word).map(|n| n as i64)?;
-        if minute >= 0 && minute <= 9 {
+        if (0..=9).contains(&minute) {
             return Some(minute);
         }
         return None;
@@ -352,7 +350,7 @@ fn parse_minute(input: &str) -> Option<i64> {
     // Single word: must be a valid minute word (not a sequence of digits)
     if words.len() == 1 {
         let minute = words_to_number(words[0]).map(|n| n as i64)?;
-        if minute >= 0 && minute <= 59 {
+        if (0..=59).contains(&minute) {
             return Some(minute);
         }
         return None;
@@ -375,7 +373,7 @@ fn parse_minute(input: &str) -> Option<i64> {
             return None;
         }
         let minute = words_to_number(input).map(|n| n as i64)?;
-        if minute >= 0 && minute <= 59 {
+        if (0..=59).contains(&minute) {
             return Some(minute);
         }
     }

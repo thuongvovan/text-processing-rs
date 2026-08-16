@@ -60,7 +60,7 @@ fn parse_full_date(input: &str) -> Option<String> {
 
             // Parse day (ordinal) before month
             let day = parse_ordinal_day(before)?;
-            if day < 1 || day > 31 {
+            if !(1..=31).contains(&day) {
                 return None;
             }
 
@@ -80,10 +80,10 @@ fn parse_full_date(input: &str) -> Option<String> {
 /// Parse day + month: "vierzehnter januar" → "14. Jan."
 fn parse_day_month(input: &str) -> Option<String> {
     for &(month_name, month_abbr) in &MONTHS {
-        if input.ends_with(month_name) {
-            let before = input[..input.len() - month_name.len()].trim();
+        if let Some(before_month) = input.strip_suffix(month_name) {
+            let before = before_month.trim();
             let day = parse_ordinal_day(before)?;
-            if day < 1 || day > 31 {
+            if !(1..=31).contains(&day) {
                 return None;
             }
             return Some(format!("{}. {}", day, month_abbr));
@@ -95,8 +95,8 @@ fn parse_day_month(input: &str) -> Option<String> {
 /// Parse month + year: "januar zweitausendneun" → "Jan. 2009"
 fn parse_month_year(input: &str) -> Option<String> {
     for &(month_name, month_abbr) in &MONTHS {
-        if input.starts_with(month_name) {
-            let after = input[month_name.len()..].trim();
+        if let Some(after_month) = input.strip_prefix(month_name) {
+            let after = after_month.trim();
             if after.is_empty() {
                 continue;
             }
@@ -131,9 +131,9 @@ fn parse_year_pattern(input: &str) -> Option<String> {
             "neunziger",
         ];
         for &suffix in &decade_suffixes {
-            if input.ends_with(suffix) {
+            if let Some(before_suffix) = input.strip_suffix(suffix) {
                 // This is "neunzehn achtziger" → "19 achtziger"
-                let before = input[..input.len() - suffix.len()].trim();
+                let before = before_suffix.trim();
                 if !before.is_empty() {
                     let num = cardinal::words_to_number(before)?;
                     return Some(format!("{} {}", num, suffix));
@@ -151,7 +151,7 @@ fn parse_year_pattern(input: &str) -> Option<String> {
 fn parse_year(input: &str) -> Option<i128> {
     // Try direct cardinal parsing first
     if let Some(num) = cardinal::words_to_number(input) {
-        if num >= 1000 && num <= 9999 {
+        if (1000..=9999).contains(&num) {
             return Some(num);
         }
     }
@@ -165,9 +165,9 @@ fn parse_year(input: &str) -> Option<i128> {
     if tokens.len() == 2 {
         if let Some(century) = cardinal::words_to_number(tokens[0]) {
             if let Some(decade) = cardinal::words_to_number(tokens[1]) {
-                if century >= 10 && century <= 99 && decade >= 0 && decade <= 99 {
+                if (10..=99).contains(&century) && (0..=99).contains(&decade) {
                     let year = century * 100 + decade;
-                    if year >= 1000 && year <= 9999 {
+                    if (1000..=9999).contains(&year) {
                         return Some(year);
                     }
                 }
@@ -182,9 +182,9 @@ fn parse_year(input: &str) -> Option<i128> {
         if dtokens.len() == 2 {
             if let Some(century) = cardinal::words_to_number(dtokens[0]) {
                 if let Some(decade) = cardinal::words_to_number(dtokens[1]) {
-                    if century >= 10 && century <= 99 && decade >= 0 && decade <= 99 {
+                    if (10..=99).contains(&century) && (0..=99).contains(&decade) {
                         let year = century * 100 + decade;
-                        if year >= 1000 && year <= 9999 {
+                        if (1000..=9999).contains(&year) {
                             return Some(year);
                         }
                     }
@@ -205,8 +205,7 @@ fn parse_ordinal_day(input: &str) -> Option<i128> {
     ];
 
     for &suffix in &ordinal_suffixes {
-        if input.ends_with(suffix) {
-            let stem = &input[..input.len() - suffix.len()];
+        if let Some(stem) = input.strip_suffix(suffix) {
             // Reconstruct the cardinal form
             let cardinal_form = reconstruct_cardinal_from_ordinal(stem);
             return cardinal::words_to_number(&cardinal_form);

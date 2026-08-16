@@ -1338,7 +1338,7 @@ fn pretokenize(input: &str) -> Vec<Pretoken> {
                         };
                         out.push(Pretoken {
                             text: word[s..e].to_string(),
-                            sep: *sep,
+                            sep,
                         });
                         *sep = "";
                     }

@@ -118,11 +118,12 @@ fn find_mixed_prefix(before_denom: &str) -> Option<(&str, i64, bool)> {
                 if let Some(whole) = cardinal::kanji_to_number(&kanji) {
                     let prefix = &before_sep[..before_sep.len() - kanji.len()];
 
-                    let (real_prefix, is_negative) = if prefix.ends_with("マイナス") {
-                        (&prefix[..prefix.len() - "マイナス".len()], true)
-                    } else {
-                        (prefix, false)
-                    };
+                    let (real_prefix, is_negative) =
+                        if let Some(prefix) = prefix.strip_suffix("マイナス") {
+                            (prefix, true)
+                        } else {
+                            (prefix, false)
+                        };
 
                     return Some((real_prefix, whole, is_negative));
                 }

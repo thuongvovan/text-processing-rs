@@ -47,8 +47,7 @@ fn extract_prefix(input: &str) -> (Option<&str>, &str) {
     ];
 
     for prefix in &prefixes {
-        if input.starts_with(prefix) {
-            let rest = &input[prefix.len()..];
+        if let Some(rest) = input.strip_prefix(prefix) {
             let p = input[..prefix.len() - 1].trim();
             return (Some(p), rest);
         }
@@ -64,8 +63,7 @@ fn parse_ordinal_number(input: &str) -> Option<i128> {
     let ordinal_suffixes = ["stem", "stes", "ster", "ste", "tem", "tes", "ter", "te"];
 
     for &suffix in &ordinal_suffixes {
-        if input.ends_with(suffix) {
-            let stem = &input[..input.len() - suffix.len()];
+        if let Some(stem) = input.strip_suffix(suffix) {
             let cardinal = reconstruct_cardinal(stem);
             if let Some(num) = cardinal::words_to_number(&cardinal) {
                 if num >= 10 {

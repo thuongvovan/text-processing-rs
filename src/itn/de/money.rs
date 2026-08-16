@@ -99,12 +99,12 @@ fn parse_scale_money(input: &str) -> Option<String> {
 
     for cur in CURRENCIES {
         for &cur_name in cur.names {
-            if input.ends_with(cur_name) {
-                let before = input[..input.len() - cur_name.len()].trim();
+            if let Some(before_currency) = input.strip_suffix(cur_name) {
+                let before = before_currency.trim();
                 // Check if before contains a scale word
                 for &sw in &scale_words {
-                    if before.ends_with(sw) {
-                        let num_part = before[..before.len() - sw.len()].trim();
+                    if let Some(before_scale) = before.strip_suffix(sw) {
+                        let num_part = before_scale.trim();
 
                         // Check for "komma" (decimal scale money)
                         if num_part.contains("komma") {
@@ -144,8 +144,8 @@ fn parse_decimal_money(input: &str) -> Option<String> {
 
     for cur in CURRENCIES {
         for &cur_name in cur.names {
-            if input.ends_with(cur_name) {
-                let before = input[..input.len() - cur_name.len()].trim();
+            if let Some(before_currency) = input.strip_suffix(cur_name) {
+                let before = before_currency.trim();
                 let parts: Vec<&str> = before.splitn(2, "komma").collect();
                 if parts.len() != 2 {
                     continue;
@@ -172,8 +172,8 @@ fn parse_with_subcurrency(input: &str) -> Option<String> {
     for cur in CURRENCIES {
         for &cent_name in cur.cent_names {
             // "X CURRENCY und Y SUBCURRENCY"
-            if input.ends_with(cent_name) {
-                let before_cent = input[..input.len() - cent_name.len()].trim();
+            if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+                let before_cent = before_subcurrency.trim();
                 // Check for "und" separator
                 if let Some(und_pos) = before_cent.rfind(" und ") {
                     let cent_part = before_cent[und_pos + 5..].trim();
@@ -186,8 +186,8 @@ fn parse_with_subcurrency(input: &str) -> Option<String> {
                     if cent_val >= 100 {
                         // "zwei pfund und ein hundert penny" → "£2 und 100 penny"
                         for &cur_name in cur.names {
-                            if main_part.ends_with(cur_name) {
-                                let num_part = main_part[..main_part.len() - cur_name.len()].trim();
+                            if let Some(before_currency) = main_part.strip_suffix(cur_name) {
+                                let num_part = before_currency.trim();
                                 let main_val = cardinal::words_to_number(num_part)?;
                                 return Some(format_with_symbol(
                                     cur,
@@ -200,8 +200,8 @@ fn parse_with_subcurrency(input: &str) -> Option<String> {
 
                     // Find main currency
                     for &cur_name in cur.names {
-                        if main_part.ends_with(cur_name) {
-                            let num_part = main_part[..main_part.len() - cur_name.len()].trim();
+                        if let Some(before_currency) = main_part.strip_suffix(cur_name) {
+                            let num_part = before_currency.trim();
                             let main_val = cardinal::words_to_number(num_part)?;
                             return Some(format_with_symbol(
                                 cur,
@@ -261,8 +261,8 @@ fn parse_implied_cents(input: &str) -> Option<String> {
 fn parse_simple_money(input: &str) -> Option<String> {
     for cur in CURRENCIES {
         for &cur_name in cur.names {
-            if input.ends_with(cur_name) {
-                let num_part = input[..input.len() - cur_name.len()].trim();
+            if let Some(before_currency) = input.strip_suffix(cur_name) {
+                let num_part = before_currency.trim();
                 if num_part.is_empty() {
                     continue;
                 }
@@ -281,8 +281,8 @@ fn parse_cents_only(input: &str) -> Option<String> {
     // Check each currency's cent names
     // But bare "cent" (without matching a specific currency) defaults to euro
     for &cent_name in &["cent", "cents"] {
-        if input.ends_with(cent_name) {
-            let num_part = input[..input.len() - cent_name.len()].trim();
+        if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+            let num_part = before_subcurrency.trim();
             if num_part.is_empty() {
                 continue;
             }
@@ -300,8 +300,8 @@ fn parse_cents_only(input: &str) -> Option<String> {
 
     // Check for pence/penny → £
     for &cent_name in &["pence", "penny"] {
-        if input.ends_with(cent_name) {
-            let num_part = input[..input.len() - cent_name.len()].trim();
+        if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+            let num_part = before_subcurrency.trim();
             if num_part.is_empty() {
                 continue;
             }

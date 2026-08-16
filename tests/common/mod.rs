@@ -14,7 +14,8 @@ use std::path::Path;
 /// Lines starting with # are comments.
 /// Empty lines are skipped.
 pub fn parse_test_file(path: &Path) -> Vec<(String, String)> {
-    let content = fs::read_to_string(path).expect(&format!("Failed to read test file: {:?}", path));
+    let content =
+        fs::read_to_string(path).unwrap_or_else(|_| panic!("Failed to read test file: {:?}", path));
     content
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))

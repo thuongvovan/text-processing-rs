@@ -49,9 +49,7 @@ fn parse_mixed_fraction(input: &str) -> Option<String> {
 
     // Only try mixed when the last token is a simple denominator word
     let last = *tokens.last()?;
-    if parse_denominator(last).is_none() {
-        return None;
-    }
+    parse_denominator(last)?;
 
     // The fraction part is exactly 2 tokens: "NUMER DENOM"
     // E.g., "ein halb", "zwei drittel"

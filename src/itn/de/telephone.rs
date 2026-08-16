@@ -16,9 +16,9 @@ pub fn parse(input: &str) -> Option<String> {
 
     let mut digits = String::new();
     for token in &tokens {
-        match word_to_digit(token) {
-            Some(d) => digits.push_str(d),
-            None => return None, // Non-digit word
+        {
+            let d = word_to_digit(token)?;
+            digits.push_str(d)
         }
     }
 

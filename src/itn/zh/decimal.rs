@@ -34,7 +34,7 @@ fn find_decimal(input: &str) -> Option<(&str, String, &str)> {
     let chars: Vec<char> = input.chars().collect();
     let mut byte_pos = 0;
 
-    for (_i, &c) in chars.iter().enumerate() {
+    for &c in chars.iter() {
         // Check for 负/負 prefix
         if c == '负' || c == '負' {
             let after_neg = &input[byte_pos + c.len_utf8()..];

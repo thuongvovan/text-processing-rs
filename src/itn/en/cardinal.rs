@@ -107,11 +107,9 @@ fn parse_with_reading(input: &str, reader: fn(&str) -> Option<i128>) -> Option<S
         .map(|c| c.is_uppercase())
         .unwrap_or(false)
         && !original.contains(' ')
+        && input == "twelve"
     {
-        match input {
-            "twelve" => return Some(original.to_string()),
-            _ => {}
-        }
+        return Some(original.to_string());
     }
 
     // Check for negative

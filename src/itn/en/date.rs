@@ -115,14 +115,14 @@ fn parse_old_year(input: &str) -> Option<i64> {
 
     // First word is century (ones or tens digit)
     let century = words_to_number(words[0])? as i64;
-    if century < 1 || century > 99 {
+    if !(1..=99).contains(&century) {
         return None;
     }
 
     // Remaining words are the two-digit year
     let year_part = words[1..].join(" ");
     let year_digits = words_to_number(&year_part)? as i64;
-    if year_digits < 0 || year_digits > 99 {
+    if !(0..=99).contains(&year_digits) {
         return None;
     }
 
@@ -262,7 +262,7 @@ fn parse_month_day_year(original: &str, input: &str) -> Option<String> {
     // Try cardinal day (june thirty)
     if words.len() >= 2 {
         if let Some(day) = words_to_number(words[1]).map(|n| n as i64) {
-            if day >= 1 && day <= 31 {
+            if (1..=31).contains(&day) {
                 if words.len() == 2 {
                     return Some(format!("{} {}", orig_month, day));
                 }
@@ -374,8 +374,8 @@ fn parse_year(input: &str) -> Option<String> {
     }
 
     // "nineteen seventy six" style - 3+ words starting with century prefix
-    if words.len() >= 3 {
-        if matches!(
+    if words.len() >= 3
+        && matches!(
             words[0],
             "eleven"
                 | "twelve"
@@ -387,9 +387,9 @@ fn parse_year(input: &str) -> Option<String> {
                 | "eighteen"
                 | "nineteen"
                 | "twenty"
-        ) {
-            return parse_year_number(input).map(|y| y.to_string());
-        }
+        )
+    {
+        return parse_year_number(input).map(|y| y.to_string());
     }
 
     None
@@ -461,7 +461,7 @@ fn parse_year_number(input: &str) -> Option<i64> {
 
             // Parse the two-digit year part
             if let Some(yy) = words_to_number(&year_part).map(|n| n as i64) {
-                if yy >= 0 && yy <= 99 {
+                if (0..=99).contains(&yy) {
                     return Some(c * 100 + yy);
                 }
             }
@@ -471,7 +471,7 @@ fn parse_year_number(input: &str) -> Option<i64> {
     // Try parsing as a plain number (for years like 1665)
     // Only if it looks like a year (3-4 digits)
     if let Some(num) = words_to_number(input).map(|n| n as i64) {
-        if num >= 100 && num <= 9999 {
+        if (100..=9999).contains(&num) {
             return Some(num);
         }
     }
@@ -481,12 +481,7 @@ fn parse_year_number(input: &str) -> Option<i64> {
 
 /// Find month name from input
 fn find_month(word: &str) -> Option<&'static str> {
-    for month in &MONTHS {
-        if word == *month {
-            return Some(month);
-        }
-    }
-    None
+    MONTHS.iter().copied().find(|month| word == *month)
 }
 
 /// Find the original casing of a month from the original words

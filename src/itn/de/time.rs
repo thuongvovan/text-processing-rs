@@ -68,10 +68,8 @@ fn parse_hms(input: &str) -> Option<String> {
     // Find minuten/minute
     let min_end = if let Some(p) = after_uhr.find(" minuten") {
         p
-    } else if let Some(p) = after_uhr.find(" minute") {
-        p
     } else {
-        return None;
+        after_uhr.find(" minute")?
     };
 
     let min_str = after_uhr[..min_end].trim();
@@ -146,8 +144,8 @@ fn parse_viertel(input: &str) -> Option<String> {
 fn extract_time_modifier(input: &str) -> (&str, Option<&str>) {
     let modifiers = ["nachts", "mittags", "morgens", "abends"];
     for &m in &modifiers {
-        if input.ends_with(m) {
-            let before = input[..input.len() - m.len()].trim();
+        if let Some(before_modifier) = input.strip_suffix(m) {
+            let before = before_modifier.trim();
             return (before, Some(m));
         }
     }
@@ -236,8 +234,7 @@ fn parse_compound_uhr(input: &str) -> Option<String> {
     // Try stripping common timezone suffixes from the end of after_uhr
     let tz_suffixes = ["est", "pst", "cst", "mst", "cet", "gmt", "utc"];
     for &tz_suffix in &tz_suffixes {
-        if after_uhr.ends_with(tz_suffix) {
-            let min_str = &after_uhr[..after_uhr.len() - tz_suffix.len()];
+        if let Some(min_str) = after_uhr.strip_suffix(tz_suffix) {
             if let Some(minutes) = cardinal::words_to_number(min_str) {
                 let minutes = minutes as i64;
                 if minutes <= 59 {

@@ -137,7 +137,7 @@ fn parse_decade(input: &str) -> Option<String> {
     // "zero", which `pluralize_decade_word` rejects, so it is left untouched.
     if s.len() == 2 {
         let tens: u32 = s.parse().ok()?;
-        if tens % 10 != 0 {
+        if !tens.is_multiple_of(10) {
             return None; // "95s" is not a valid decade
         }
         let word = number_to_words(tens as i64);
@@ -154,7 +154,7 @@ fn parse_decade(input: &str) -> Option<String> {
         return None;
     }
 
-    if year % 10 != 0 {
+    if !year.is_multiple_of(10) {
         return None; // "1985s" is not a valid decade
     }
 
@@ -426,7 +426,7 @@ pub fn verbalize_year(year: u32) -> Option<String> {
 
     if remainder == 0 {
         // 2000 → "two thousand", 1900 → "nineteen hundred"
-        if year % 1000 == 0 {
+        if year.is_multiple_of(1000) {
             let thousands = year / 1000;
             return Some(format!("{} thousand", number_to_words(thousands as i64)));
         }

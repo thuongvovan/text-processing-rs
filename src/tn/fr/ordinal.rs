@@ -27,15 +27,14 @@ pub fn parse(input: &str) -> Option<String> {
         (s, false)
     } else if let Some(s) = trimmed.strip_suffix("nde") {
         (s, true)
-    } else if let Some(s) = trimmed.strip_suffix('e') {
+    } else {
+        let s = trimmed.strip_suffix('e')?;
         // Must check this is not just a word ending in 'e'
         if s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty() {
             (s, false)
         } else {
             return None;
         }
-    } else {
-        return None;
     };
 
     if num_str.is_empty() || !num_str.chars().all(|c| c.is_ascii_digit()) {
@@ -73,9 +72,9 @@ fn cardinal_to_ordinal(cardinal: &str) -> String {
         format!("{}cinquieme", prefix)
     } else if let Some(prefix) = cardinal.strip_suffix("neuf") {
         format!("{}neuvieme", prefix)
-    } else if cardinal.ends_with('e') {
+    } else if let Some(prefix) = cardinal.strip_suffix('e') {
         // Drop final 'e' before adding -ieme (quatre → quatrieme)
-        format!("{}ieme", &cardinal[..cardinal.len() - 1])
+        format!("{}ieme", prefix)
     } else {
         format!("{}ieme", cardinal)
     }

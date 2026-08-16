@@ -108,7 +108,7 @@ pub fn process(input: &str) -> String {
 
                 // Second try: if greedy failed, try day as single word (1-31), rest as year
                 if let Some(dv) = cardinal::word_to_value(words[i + 1]) {
-                    if dv >= 1 && dv <= 31 && i + 2 < words.len() {
+                    if (1..=31).contains(&dv) && i + 2 < words.len() {
                         let (year_end, year_val) = find_number_span(&words, i + 2);
                         if let Some(yv) = year_val {
                             let (era_end, era_str) = find_era_suffix(&words, year_end);

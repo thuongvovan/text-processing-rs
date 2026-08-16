@@ -60,14 +60,14 @@ fn replace_word_boundary(input: &str, spoken: &str, abbrev: &str) -> Option<Stri
             || input
                 .as_bytes()
                 .get(abs_pos - 1)
-                .map_or(true, |&b| b == b' ' || b == b',' || b == b'.');
+                .is_none_or(|&b| b == b' ' || b == b',' || b == b'.');
 
         // Check word boundary after
         let end_ok = end_pos == input.len()
             || input
                 .as_bytes()
                 .get(end_pos)
-                .map_or(true, |&b| b == b' ' || b == b',' || b == b'.');
+                .is_none_or(|&b| b == b' ' || b == b',' || b == b'.');
 
         if start_ok && end_ok {
             let mut result = String::new();

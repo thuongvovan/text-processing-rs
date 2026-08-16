@@ -70,14 +70,11 @@ pub fn parse(input: &str) -> Option<String> {
                 run.push(chars.next().unwrap());
             }
             out.push(spell_digits(&run));
-        } else if let Some(word) = symbol_word(c) {
+        } else {
+            let word = symbol_word(c)?;
             has_symbol = true;
             out.push(word.to_string());
             chars.next();
-        } else {
-            // An unmappable symbol (hyphen, punctuation, …): leave the token to
-            // other taggers rather than mangling it.
-            return None;
         }
     }
 

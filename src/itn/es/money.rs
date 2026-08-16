@@ -134,8 +134,8 @@ fn parse_two_amounts(input: &str) -> Option<String> {
                 let second_part = &input[pos + pattern.len()..];
 
                 // Second part should end with same currency
-                if second_part.ends_with(name) {
-                    let second_num = second_part[..second_part.len() - name.len()].trim();
+                if let Some(before_currency) = second_part.strip_suffix(name) {
+                    let second_num = before_currency.trim();
                     let first_val = cardinal::words_to_number(first_part)?;
                     let second_val = cardinal::words_to_number(second_num)?;
                     return Some(format!(
@@ -161,8 +161,8 @@ fn parse_scale_money(input: &str) -> Option<String> {
                 let before = input[..input.len() - de_pattern.len()].trim();
                 // Check for scale word
                 for &sw in &scale_words {
-                    if before.ends_with(sw) {
-                        let num_part = before[..before.len() - sw.len()].trim();
+                    if let Some(before_scale) = before.strip_suffix(sw) {
+                        let num_part = before_scale.trim();
                         // Try "punto" decimal
                         if num_part.contains(" punto ") {
                             let parts: Vec<&str> = num_part.splitn(2, " punto ").collect();
@@ -187,8 +187,8 @@ fn parse_scale_money(input: &str) -> Option<String> {
 fn parse_full_scale_money(input: &str) -> Option<String> {
     for cur in CURRENCIES {
         for &name in cur.names {
-            if input.ends_with(name) {
-                let before = input[..input.len() - name.len()].trim();
+            if let Some(before_currency) = input.strip_suffix(name) {
+                let before = before_currency.trim();
                 if before.is_empty() {
                     continue;
                 }
@@ -309,8 +309,8 @@ fn parse_con_amount(input: &str) -> Option<String> {
 fn parse_simple(input: &str) -> Option<String> {
     for cur in CURRENCIES {
         for &cur_name in cur.names {
-            if input.ends_with(cur_name) {
-                let before = input[..input.len() - cur_name.len()].trim();
+            if let Some(before_currency) = input.strip_suffix(cur_name) {
+                let before = before_currency.trim();
                 if before.is_empty() {
                     continue;
                 }
@@ -326,8 +326,8 @@ fn parse_simple(input: &str) -> Option<String> {
 fn parse_cents_only(input: &str) -> Option<String> {
     // "centavos" defaults to dollar
     for &cent_name in &["centavos", "centavo"] {
-        if input.ends_with(cent_name) {
-            let before = input[..input.len() - cent_name.len()].trim();
+        if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+            let before = before_subcurrency.trim();
             if before.is_empty() {
                 continue;
             }
@@ -337,8 +337,8 @@ fn parse_cents_only(input: &str) -> Option<String> {
     }
     // "céntimos" defaults to euro
     for &cent_name in &["céntimos", "céntimo"] {
-        if input.ends_with(cent_name) {
-            let before = input[..input.len() - cent_name.len()].trim();
+        if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+            let before = before_subcurrency.trim();
             if before.is_empty() {
                 continue;
             }
@@ -353,8 +353,8 @@ fn parse_cents_only(input: &str) -> Option<String> {
 fn parse_subunit_only(input: &str) -> Option<String> {
     for cur in CURRENCIES {
         for &cent_name in cur.cent_names {
-            if input.ends_with(cent_name) {
-                let before = input[..input.len() - cent_name.len()].trim();
+            if let Some(before_subcurrency) = input.strip_suffix(cent_name) {
+                let before = before_subcurrency.trim();
                 if before.is_empty() {
                     continue;
                 }
@@ -395,10 +395,9 @@ fn parse_decimal_digits(input: &str) -> Option<String> {
         }
         if !found {
             // Try as a compound number
-            if let Some(num) = cardinal::words_to_number(token) {
+            {
+                let num = cardinal::words_to_number(token)?;
                 result.push_str(&num.to_string());
-            } else {
-                return None;
             }
         }
     }

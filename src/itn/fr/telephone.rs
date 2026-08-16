@@ -61,9 +61,10 @@ fn parse_number_sequence(input: &str) -> Option<String> {
 
         // Try single-token compound number: "douze" → 12, "trente-deux" → 32
         // Only parse single tokens to avoid greedily combining separate groups
-        if let Some(num) = words_to_number(tokens[i]) {
+        {
+            let num = words_to_number(tokens[i])?;
             let num = num as u32;
-            if num >= 10 && num <= 99 {
+            if (10..=99).contains(&num) {
                 digits.push((num / 10) as u8);
                 digits.push((num % 10) as u8);
             } else if num < 10 {
@@ -72,8 +73,6 @@ fn parse_number_sequence(input: &str) -> Option<String> {
                 return None;
             }
             i += 1;
-        } else {
-            return None;
         }
     }
 

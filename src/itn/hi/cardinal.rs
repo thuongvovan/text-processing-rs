@@ -167,9 +167,9 @@ pub fn scale_value(word: &str) -> Option<i64> {
     match word {
         "सौ" => Some(100),
         "हज़ार" | "हजार" => Some(1_000),
-        "लाख" => Some(1_00_000),
-        "करोड़" => Some(1_00_00_000),
-        "अरब" => Some(1_00_00_00_000),
+        "लाख" => Some(100_000),
+        "करोड़" => Some(10_000_000),
+        "अरब" => Some(1_000_000_000),
         _ => None,
     }
 }
@@ -289,9 +289,9 @@ fn parse_compound_number(words: &[&str]) -> Option<i64> {
 
     // Multi-word: accumulate using Indian number system
     let scales: &[(&[&str], i64)] = &[
-        (&["अरब"], 1_00_00_00_000),
-        (&["करोड़"], 1_00_00_000),
-        (&["लाख"], 1_00_000),
+        (&["अरब"], 1_000_000_000),
+        (&["करोड़"], 10_000_000),
+        (&["लाख"], 100_000),
         (&["हज़ार", "हजार"], 1_000),
         (&["सौ"], 100),
     ];
@@ -330,8 +330,7 @@ fn parse_compound_number(words: &[&str]) -> Option<i64> {
 /// Strip trailing punctuation from a word, returning (core_word, suffix).
 fn strip_trailing_punct(word: &str) -> (&str, &str) {
     for punct in &[",", ".", ";", ":", "!", "?"] {
-        if word.ends_with(punct) {
-            let core = &word[..word.len() - punct.len()];
+        if let Some(core) = word.strip_suffix(punct) {
             return (core, punct);
         }
     }

@@ -127,7 +127,7 @@ fn get_ordinal_value(word: &str) -> Option<i64> {
 /// Format a number as an ordinal (1st, 2nd, 3rd, 4th, etc.)
 fn format_ordinal(n: i64) -> String {
     let suffix = match n % 100 {
-        11 | 12 | 13 => "th",
+        11..=13 => "th",
         _ => match n % 10 {
             1 => "st",
             2 => "nd",

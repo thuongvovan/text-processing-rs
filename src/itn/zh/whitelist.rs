@@ -33,7 +33,7 @@ pub fn process(input: &str) -> String {
     let mut result = input.to_string();
     // Apply longest matches first to avoid partial matches
     let mut sorted: Vec<&(&str, &str)> = WHITELIST.iter().collect();
-    sorted.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    sorted.sort_by_key(|item| std::cmp::Reverse(item.0.len()));
 
     for &(term, abbr) in &sorted {
         result = result.replace(term, abbr);

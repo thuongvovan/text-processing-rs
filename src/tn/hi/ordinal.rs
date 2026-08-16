@@ -38,10 +38,8 @@ pub fn parse(input: &str) -> Option<String> {
         s
     } else if let Some(s) = trimmed.strip_suffix("nd") {
         s
-    } else if let Some(s) = trimmed.strip_suffix("rd") {
-        s
     } else {
-        return None;
+        trimmed.strip_suffix("rd")?
     };
 
     if num_str.is_empty() || !num_str.chars().all(|c| c.is_ascii_digit()) {

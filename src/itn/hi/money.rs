@@ -94,7 +94,7 @@ fn try_parse_money(words: &[&str], start: usize) -> Option<(String, usize)> {
 
                 // Found a currency at position end..end+name_len
                 // Now parse the number before it
-                let (num_start, amount, has_decimal) = parse_money_amount(words, start, end);
+                let (num_start, amount, _) = parse_money_amount(words, start, end);
 
                 if num_start != start {
                     // Not starting at our position
@@ -129,11 +129,7 @@ fn try_parse_money(words: &[&str], start: usize) -> Option<(String, usize)> {
                         return Some((money, end + name_len - start));
                     }
 
-                    let money = if has_decimal {
-                        format!("{}{}", symbol, amount_str)
-                    } else {
-                        format!("{}{}", symbol, amount_str)
-                    };
+                    let money = format!("{}{}", symbol, amount_str);
                     return Some((money, end + name_len - start));
                 }
             }
@@ -177,7 +173,7 @@ fn parse_money_amount(
             return (start, None, false);
         }
 
-        let int_val = match cardinal::words_to_number(&int_words.to_vec()) {
+        let int_val = match cardinal::words_to_number(int_words) {
             Some(v) => v,
             None => return (start, None, false),
         };

@@ -121,8 +121,7 @@ pub fn parse(input: &str) -> Option<String> {
     }
 
     // Handle ", X" passthrough patterns
-    if input_trim.starts_with(", ") {
-        let rest = &input_trim[2..];
+    if let Some(rest) = input_trim.strip_prefix(", ") {
         if PASSTHROUGH.contains(&rest) {
             return Some(format!(", {}", rest));
         }
@@ -162,8 +161,8 @@ pub fn parse(input: &str) -> Option<String> {
     }
 
     // Check for negative
-    let (is_negative, rest) = if input_trim.starts_with("menos ") {
-        (true, &input_trim[6..])
+    let (is_negative, rest) = if let Some(rest) = input_trim.strip_prefix("menos ") {
+        (true, rest)
     } else {
         (false, input_trim)
     };

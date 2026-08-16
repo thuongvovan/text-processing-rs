@@ -43,8 +43,8 @@ fn parse_with_scale(original: &str, input_lower: &str) -> Option<String> {
     ];
 
     for scale in &scales {
-        if input_lower.ends_with(scale) {
-            let num_part = input_lower[..input_lower.len() - scale.len()].trim();
+        if let Some(before_scale) = input_lower.strip_suffix(scale) {
+            let num_part = before_scale.trim();
 
             // Extract original scale word to preserve casing
             let orig_scale = &original[original.len() - scale.len()..];
@@ -139,7 +139,7 @@ fn format_with_spaces(n: i64) -> String {
     let len = chars.len();
 
     for (i, &c) in chars.iter().enumerate() {
-        if i > 0 && (len - i) % 3 == 0 {
+        if i > 0 && (len - i).is_multiple_of(3) {
             result.push(' ');
         }
         result.push(c);

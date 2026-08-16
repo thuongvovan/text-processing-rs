@@ -141,7 +141,7 @@ pub fn parse(input: &str) -> Option<String> {
     }
 
     // Sort by unit length descending (prefer longer matches)
-    unit_matches.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    unit_matches.sort_by_key(|item| std::cmp::Reverse(item.0.len()));
 
     for (unit_str, unit_info) in unit_matches {
         let num_part = trimmed[..trimmed.len() - unit_str.len()].trim();
@@ -308,10 +308,9 @@ fn parse_dimension(input: &str) -> Option<String> {
 fn parse_decimal_unit(input: &str) -> Option<String> {
     let (num, unit) = if let Some((n, u)) = input.split_once('-') {
         (n, u.to_string())
-    } else if let Some(n) = input.strip_suffix(['x', 'X']) {
-        (n, "x".to_string())
     } else {
-        return None;
+        let n = input.strip_suffix(['x', 'X'])?;
+        (n, "x".to_string())
     };
     if unit.is_empty() || !unit.chars().all(|c| c.is_ascii_alphabetic()) {
         return None;

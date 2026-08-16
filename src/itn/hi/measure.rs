@@ -121,7 +121,7 @@ fn try_parse_measure(words: &[&str], start: usize) -> Option<(String, usize)> {
                         continue;
                     }
 
-                    let int_val = cardinal::words_to_number(&int_words.to_vec())?;
+                    let int_val = cardinal::words_to_number(int_words)?;
 
                     let frac_digits: Vec<i64> = frac_words
                         .iter()
@@ -190,49 +190,49 @@ fn try_modifier_measure(span: &[&str], symbol: &str) -> Option<String> {
             if rest.is_empty() {
                 return Some(format!("१.५ {}", symbol));
             }
-            let base = cardinal::words_to_number(&rest.to_vec())?;
+            let base = cardinal::words_to_number(rest)?;
             let lowest = cardinal::find_lowest_scale(rest);
             let result = base + lowest / 2;
-            return format_measure_result(result as f64, lowest as f64 / 2.0, symbol);
+            format_measure_result(result as f64, lowest as f64 / 2.0, symbol)
         }
         "ढाई" => {
             if rest.is_empty() {
                 return Some(format!("२.५ {}", symbol));
             }
-            let base = cardinal::words_to_number(&rest.to_vec())?;
+            let base = cardinal::words_to_number(rest)?;
             let lowest = cardinal::find_lowest_scale(rest);
             let result = base + lowest + lowest / 2;
-            return format_measure_result(result as f64, (lowest + lowest / 2) as f64, symbol);
+            format_measure_result(result as f64, (lowest + lowest / 2) as f64, symbol)
         }
         "साढ़े" => {
             if rest.is_empty() {
                 return None;
             }
-            let base = cardinal::words_to_number(&rest.to_vec())?;
+            let base = cardinal::words_to_number(rest)?;
             let lowest = cardinal::find_lowest_scale(rest);
             let half = lowest as f64 / 2.0;
             let result = base as f64 + half;
-            return format_measure_decimal(result, symbol);
+            format_measure_decimal(result, symbol)
         }
         "सवा" => {
             if rest.is_empty() {
                 return None;
             }
-            let base = cardinal::words_to_number(&rest.to_vec())?;
+            let base = cardinal::words_to_number(rest)?;
             let lowest = cardinal::find_lowest_scale(rest);
             let quarter = lowest as f64 / 4.0;
             let result = base as f64 + quarter;
-            return format_measure_decimal(result, symbol);
+            format_measure_decimal(result, symbol)
         }
         "पौने" | "पौन" | "पौना" => {
             if rest.is_empty() {
                 return None;
             }
-            let base = cardinal::words_to_number(&rest.to_vec())?;
+            let base = cardinal::words_to_number(rest)?;
             let lowest = cardinal::find_lowest_scale(rest);
             let quarter = lowest as f64 / 4.0;
             let result = base as f64 - quarter;
-            return format_measure_decimal(result, symbol);
+            format_measure_decimal(result, symbol)
         }
         _ => None,
     }

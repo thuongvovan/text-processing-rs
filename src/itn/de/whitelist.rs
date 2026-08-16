@@ -41,8 +41,7 @@ pub fn parse(input: &str) -> Option<String> {
         }
 
         // Prefix match: "doktor dao" → "Dr. dao"
-        if input_lower.starts_with(spoken) {
-            let after = &input_lower[spoken.len()..];
+        if let Some(after) = input_lower.strip_prefix(spoken) {
             if after.starts_with(' ') {
                 // Use original case for the rest
                 let rest = &input_trim[spoken.len()..].trim_start();

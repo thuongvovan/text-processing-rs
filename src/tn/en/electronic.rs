@@ -313,10 +313,7 @@ fn read_digit_run(run: &str) -> String {
             return super::number_to_words(n as i64);
         }
     }
-    run.chars()
-        .map(|c| digit_word(c))
-        .collect::<Vec<_>>()
-        .join(" ")
+    run.chars().map(digit_word).collect::<Vec<_>>().join(" ")
 }
 
 /// Case a pure-alpha token by role.

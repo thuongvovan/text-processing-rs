@@ -16,8 +16,7 @@ fn is_devanagari_number(s: &str) -> bool {
 
 /// Check if a string is a Devanagari digit with trailing comma (like "०,").
 fn strip_trailing_comma(s: &str) -> Option<&str> {
-    if s.ends_with(',') {
-        let core = &s[..s.len() - 1];
+    if let Some(core) = s.strip_suffix(',') {
         if is_devanagari_number(core) {
             return Some(core);
         }

@@ -137,8 +137,8 @@ fn parse_scale_only(input: &str) -> Option<String> {
 /// Parse "NUMBER scale" → "N scale"
 fn parse_number_scale(input: &str) -> Option<String> {
     for &sw in SCALE_WORDS {
-        if input.ends_with(sw) {
-            let before = input[..input.len() - sw.len()].trim();
+        if let Some(before_scale) = input.strip_suffix(sw) {
+            let before = before_scale.trim();
             if before.is_empty() {
                 continue;
             }
@@ -201,7 +201,7 @@ fn parse_decimal_part(input: &str) -> Option<String> {
                 }
                 // "novecientos veintiséis" — compound teen/veinti- follows
                 else if let Some(sv) = try_parse_single(tokens[j]) {
-                    if sv >= 1 && sv <= 29 {
+                    if (1..=29).contains(&sv) {
                         val += sv;
                         j += 1;
                     }
@@ -342,8 +342,8 @@ fn try_parse_single(word: &str) -> Option<i64> {
 fn extract_scale_suffix(input: &str) -> (&str, Option<&str>) {
     let trimmed = input.trim();
     for &sw in SCALE_WORDS {
-        if trimmed.ends_with(sw) {
-            let before = trimmed[..trimmed.len() - sw.len()].trim();
+        if let Some(before_scale) = trimmed.strip_suffix(sw) {
+            let before = before_scale.trim();
             return (before, Some(sw));
         }
     }

@@ -32,15 +32,15 @@ pub fn process(input: &str) -> String {
             let mut best_val: Option<i64> = None;
 
             // Try spans ending at i
-            let min_start = if i >= 10 { i - 10 } else { 0 };
+            let min_start = i.saturating_sub(10);
             for start in min_start..=i {
                 // All words from start to i-1 must be number words, plus the base of word[i]
                 let mut num_words: Vec<&str> = Vec::new();
                 let mut valid = true;
 
-                for j in start..i {
-                    if cardinal::is_hi_number_word(words[j]) || cardinal::is_modifier(words[j]) {
-                        num_words.push(words[j]);
+                for &word in words.iter().take(i).skip(start) {
+                    if cardinal::is_hi_number_word(word) || cardinal::is_modifier(word) {
+                        num_words.push(word);
                     } else {
                         valid = false;
                         break;

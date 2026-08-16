@@ -163,11 +163,11 @@ fn unsigned_to_words(n: u64) -> String {
     // Above crore we use "arab" (10^9), "kharab" (10^11) etc. but for simplicity
     // we handle up to crores by repeating crore groups.
     let scales: &[(u64, &str)] = &[
-        (1_00_00_00_00_00_000, "kharab"), // 10^12 (lakh crore)
-        (1_00_00_00_00_000, "arab"),      // 10^9 (hundred crore)
-        (1_00_00_000, "crore"),           // 10^7
-        (1_00_000, "lakh"),               // 10^5
-        (1_000, "hazaar"),                // 10^3
+        (10_000_000_000_000, "kharab"), // 10^12 (lakh crore)
+        (100_000_000_000, "arab"),      // 10^9 (hundred crore)
+        (10_000_000, "crore"),          // 10^7
+        (100_000, "lakh"),              // 10^5
+        (1_000, "hazaar"),              // 10^3
     ];
 
     for &(scale_value, scale_name) in scales {

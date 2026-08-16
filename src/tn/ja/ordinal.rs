@@ -50,10 +50,8 @@ fn parse_english_suffix(input: &str) -> Option<String> {
         s
     } else if let Some(s) = input.strip_suffix("rd") {
         s
-    } else if let Some(s) = input.strip_suffix("th") {
-        s
     } else {
-        return None;
+        input.strip_suffix("th")?
     };
 
     if num_str.is_empty() || !num_str.chars().all(|c| c.is_ascii_digit()) {

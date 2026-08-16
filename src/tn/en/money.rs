@@ -117,10 +117,9 @@ pub fn parse(input: &str) -> Option<String> {
         (&POUND, r)
     } else if let Some(r) = trimmed.strip_prefix('¥') {
         (&YEN, r)
-    } else if let Some(r) = trimmed.strip_prefix('₩') {
-        (&WON, r)
     } else {
-        return None;
+        let r = trimmed.strip_prefix('₩')?;
+        (&WON, r)
     };
 
     let rest = rest.trim();

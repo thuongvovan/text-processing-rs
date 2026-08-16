@@ -28,11 +28,9 @@ fn parse_letter_sequence(input: &str) -> Option<String> {
     let mut letters = Vec::new();
 
     for token in tokens {
-        if let Some(letter) = parse_letter(token) {
+        {
+            let letter = parse_letter(token)?;
             letters.push(letter);
-        } else {
-            // If any token is not a letter, this isn't a letter sequence
-            return None;
         }
     }
 

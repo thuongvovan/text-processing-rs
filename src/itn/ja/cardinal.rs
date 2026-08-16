@@ -180,7 +180,7 @@ pub fn format_with_commas(n: i64) -> String {
 
     let negative = n < 0;
     let mut num = if negative {
-        (n as i128).abs() as u64
+        (n as i128).unsigned_abs() as u64
     } else {
         n as u64
     };

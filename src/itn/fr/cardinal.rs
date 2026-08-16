@@ -182,10 +182,10 @@ pub fn words_to_number(input: &str) -> Option<i128> {
             last_val = 10;
         } else if token == "vingts" || token == "vingt" {
             // "quatre-vingts" = 4 * 20, check LAST value added, not total current
-            if last_val >= 2 && last_val <= 4 {
+            if (2..=4).contains(&last_val) {
                 // Remove the last value and multiply by 20
                 current = current - last_val + (last_val * 20);
-                last_val = last_val * 20;
+                last_val *= 20;
             } else {
                 current += 20;
                 last_val = 20;

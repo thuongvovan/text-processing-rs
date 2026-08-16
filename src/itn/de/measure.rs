@@ -105,8 +105,8 @@ fn parse_per_unit(input: &str) -> Option<String> {
 /// Parse compound unit: "X kilometer pro stunde"
 fn parse_compound_unit(input: &str) -> Option<String> {
     for &(spoken, symbol) in COMPOUND_UNITS {
-        if input.ends_with(spoken) {
-            let num_part = input[..input.len() - spoken.len()].trim();
+        if let Some(before_unit) = input.strip_suffix(spoken) {
+            let num_part = before_unit.trim();
             let num_value = parse_number_value(num_part)?;
             return Some(format!("{} {}", num_value, symbol));
         }
@@ -117,8 +117,8 @@ fn parse_compound_unit(input: &str) -> Option<String> {
 /// Parse modifier unit: "X quadrat kilometer", "X kubik meter"
 fn parse_modifier_unit(input: &str) -> Option<String> {
     for &(spoken, symbol, _) in MODIFIER_UNITS {
-        if input.ends_with(spoken) {
-            let num_part = input[..input.len() - spoken.len()].trim();
+        if let Some(before_unit) = input.strip_suffix(spoken) {
+            let num_part = before_unit.trim();
             let num_value = parse_number_value(num_part)?;
             return Some(format!("{} {}", num_value, symbol));
         }
@@ -136,8 +136,8 @@ fn parse_simple_unit(input: &str) -> Option<String> {
     };
 
     for &(spoken, symbol) in SIMPLE_UNITS {
-        if rest.ends_with(spoken) {
-            let num_part = rest[..rest.len() - spoken.len()].trim();
+        if let Some(before_unit) = rest.strip_suffix(spoken) {
+            let num_part = before_unit.trim();
             let sign = if is_negative { "-" } else { "" };
             let num_value = parse_number_value(num_part)?;
             return Some(format!("{}{} {}", sign, num_value, symbol));
@@ -185,8 +185,8 @@ fn parse_number_value(input: &str) -> Option<String> {
     // Check for scale: "eine million", "neunzig millionen"
     let scale_words = ["millionen", "million", "milliarden", "milliarde"];
     for &sw in &scale_words {
-        if input.ends_with(sw) {
-            let num_part = input[..input.len() - sw.len()].trim();
+        if let Some(before_scale) = input.strip_suffix(sw) {
+            let num_part = before_scale.trim();
             if let Some(num) = cardinal::words_to_number(num_part) {
                 return Some(format!("{} {}", num, sw));
             }

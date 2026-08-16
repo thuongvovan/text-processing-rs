@@ -229,7 +229,7 @@ fn parse_money_number(input: &str) -> Option<i64> {
                 // Rest must be a two-digit number (10-99)
                 if let Some(tens_ones) = words_to_number(&rest) {
                     let tens_ones = tens_ones as i64;
-                    if tens_ones >= 10 && tens_ones <= 99 {
+                    if (10..=99).contains(&tens_ones) {
                         return Some(first * 100 + tens_ones);
                     }
                 }

@@ -192,7 +192,7 @@ fn try_currency(input: &str, currency: &Currency) -> Option<String> {
                 // Validate the number before "cent(s)" is a small cents amount
                 if let Some(num) = words_to_number(&num_part.to_lowercase()) {
                     let n = num as i64;
-                    if n >= 0 && n <= 99 {
+                    if (0..=99).contains(&n) {
                         return Some(format!("0,{:0>2} {}", n, currency.symbol));
                     }
                 }
@@ -244,7 +244,7 @@ fn format_with_spaces(n: i64) -> String {
     let len = chars.len();
 
     for (i, &c) in chars.iter().enumerate() {
-        if i > 0 && (len - i) % 3 == 0 {
+        if i > 0 && (len - i).is_multiple_of(3) {
             result.push(' ');
         }
         result.push(c);

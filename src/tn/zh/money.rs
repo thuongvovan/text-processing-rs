@@ -75,11 +75,10 @@ fn parse_prefix_currency(input: &str) -> Option<String> {
     } else if let Some(r) = input.strip_prefix('\u{20AC}') {
         // €
         (&EURO, r)
-    } else if let Some(r) = input.strip_prefix('\u{00A3}') {
+    } else {
+        let r = input.strip_prefix('\u{00A3}')?;
         // £
         (&POUND, r)
-    } else {
-        return None;
     };
 
     let rest = rest.trim();

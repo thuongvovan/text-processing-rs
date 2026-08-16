@@ -31,8 +31,8 @@ fn parse_with_scale(original: &str, input_lower: &str) -> Option<String> {
     let scales = ["trillion", "billion", "million", "thousand"];
 
     for scale in &scales {
-        if input_lower.ends_with(scale) {
-            let num_part = input_lower[..input_lower.len() - scale.len()].trim();
+        if let Some(before_scale) = input_lower.strip_suffix(scale) {
+            let num_part = before_scale.trim();
 
             // Extract original scale word to preserve casing
             let orig_scale = &original[original.len() - scale.len()..];

@@ -106,7 +106,7 @@ pub fn parse(input: &str) -> Option<String> {
         .map(|(k, v)| (*k, v))
         .collect();
 
-    unit_matches.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    unit_matches.sort_by_key(|item| std::cmp::Reverse(item.0.len()));
 
     for (unit_str, unit_info) in unit_matches {
         let num_part = trimmed[..trimmed.len() - unit_str.len()].trim();

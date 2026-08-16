@@ -83,10 +83,9 @@ fn parse_suffix_currency(input: &str) -> Option<String> {
     } else if let Some(s) = input.strip_suffix('\u{20AC}') {
         // Euro sign
         (s.trim(), &EURO)
-    } else if let Some(s) = input.strip_suffix("EUR") {
-        (s.trim(), &EURO)
     } else {
-        return None;
+        let s = input.strip_suffix("EUR")?;
+        (s.trim(), &EURO)
     };
 
     parse_amount(amount_str, currency)
@@ -107,11 +106,10 @@ fn parse_prefix_currency(input: &str) -> Option<String> {
     } else if let Some(r) = input.strip_prefix('\u{00A3}') {
         // £
         (&POUND, r)
-    } else if let Some(r) = input.strip_prefix('\u{00A5}') {
+    } else {
+        let r = input.strip_prefix('\u{00A5}')?;
         // ¥
         (&YEN, r)
-    } else {
-        return None;
     };
 
     let rest = rest.trim();

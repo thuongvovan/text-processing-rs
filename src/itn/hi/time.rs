@@ -158,7 +158,7 @@ fn try_parse_modifier_time(words: &[&str], start: usize) -> Option<(String, usiz
             // सवा X बजे → X:15
             if start + 2 < words.len() {
                 if let Some(hour) = cardinal::word_to_value(words[start + 1]) {
-                    if hour >= 1 && hour <= 24 && is_baje(words[start + 2]) {
+                    if (1..=24).contains(&hour) && is_baje(words[start + 2]) {
                         return Some((format!("{}:{}", cardinal::to_devanagari(hour), "१५"), 3));
                     }
                 }
@@ -167,7 +167,7 @@ fn try_parse_modifier_time(words: &[&str], start: usize) -> Option<(String, usiz
         "साढ़े" => {
             if start + 1 < words.len() {
                 if let Some(hour) = cardinal::word_to_value(words[start + 1]) {
-                    if hour >= 1 && hour <= 24 {
+                    if (1..=24).contains(&hour) {
                         // साढ़े X बजे → X:30
                         if start + 2 < words.len() && is_baje(words[start + 2]) {
                             return Some((
@@ -190,40 +190,38 @@ fn try_parse_modifier_time(words: &[&str], start: usize) -> Option<(String, usiz
                 }
             }
         }
-        "पौने" | "पौन" | "पौना" => {
-            if start + 1 < words.len() {
-                if let Some(hour) = cardinal::word_to_value(words[start + 1]) {
-                    if hour >= 2 && hour <= 24 {
-                        let actual_hour = hour - 1;
-                        // पौने X बजे → (X-1):45
-                        if start + 2 < words.len() && is_baje(words[start + 2]) {
-                            return Some((
-                                format!("{}:{}", cardinal::to_devanagari(actual_hour), "४५"),
-                                3,
-                            ));
-                        }
-                        // पौने X घंटा → (X-1):45
-                        if start + 2 < words.len() && is_hour_word(words[start + 2]) {
-                            return Some((
-                                format!("{}:{}", cardinal::to_devanagari(actual_hour), "४५"),
-                                3,
-                            ));
-                        }
-                        // पौने X alone — ONLY if NOT followed by unit word or number
-                        if start + 2 < words.len() {
-                            let next = words[start + 2];
-                            if cardinal::is_hi_number_word(next)
-                                || cardinal::is_modifier(next)
-                                || is_measure_unit(next)
-                            {
-                                return None;
-                            }
-                        }
+        "पौने" | "पौन" | "पौना" if start + 1 < words.len() => {
+            if let Some(hour) = cardinal::word_to_value(words[start + 1]) {
+                if (2..=24).contains(&hour) {
+                    let actual_hour = hour - 1;
+                    // पौने X बजे → (X-1):45
+                    if start + 2 < words.len() && is_baje(words[start + 2]) {
                         return Some((
                             format!("{}:{}", cardinal::to_devanagari(actual_hour), "४५"),
-                            2,
+                            3,
                         ));
                     }
+                    // पौने X घंटा → (X-1):45
+                    if start + 2 < words.len() && is_hour_word(words[start + 2]) {
+                        return Some((
+                            format!("{}:{}", cardinal::to_devanagari(actual_hour), "४५"),
+                            3,
+                        ));
+                    }
+                    // पौने X alone — ONLY if NOT followed by unit word or number
+                    if start + 2 < words.len() {
+                        let next = words[start + 2];
+                        if cardinal::is_hi_number_word(next)
+                            || cardinal::is_modifier(next)
+                            || is_measure_unit(next)
+                        {
+                            return None;
+                        }
+                    }
+                    return Some((
+                        format!("{}:{}", cardinal::to_devanagari(actual_hour), "४५"),
+                        2,
+                    ));
                 }
             }
         }
@@ -354,7 +352,7 @@ fn try_parse_two_number_time(
     let minute = cardinal::word_to_value(words[start + 1])?;
 
     // Valid ranges — hour must be reasonable for time
-    if hour < 1 || hour > 24 || minute < 0 || minute > 59 {
+    if !(1..=24).contains(&hour) || !(0..=59).contains(&minute) {
         return None;
     }
 

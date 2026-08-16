@@ -58,8 +58,8 @@ fn parse_media_de_la_tarde(input: &str) -> Option<String> {
     let before = input[..input.len() - 12].trim();
 
     // "dos y media" → hour=2, min=30
-    if before.ends_with(" y media") {
-        let hour_part = before[..before.len() - 8].trim();
+    if let Some(before_media) = before.strip_suffix(" y media") {
+        let hour_part = before_media.trim();
         let hour = parse_hour_word(hour_part)?;
         return Some(format!("{}:{:02} p.m.", hour, 30));
     }
@@ -69,12 +69,10 @@ fn parse_media_de_la_tarde(input: &str) -> Option<String> {
 
 /// Parse "la/las X ..." time patterns
 fn parse_article_time(input: &str) -> Option<String> {
-    let (article, rest) = if input.starts_with("la ") {
-        ("la", &input[3..])
-    } else if input.starts_with("las ") {
-        ("las", &input[4..])
+    let (article, rest) = if let Some(rest) = input.strip_prefix("la ") {
+        ("la", rest)
     } else {
-        return None;
+        ("las", input.strip_prefix("las ")?)
     };
 
     // Extract timezone suffix "u t c más X"
@@ -95,8 +93,7 @@ fn parse_article_time(input: &str) -> Option<String> {
     }
 
     // Try "X y cuarto" → X:15
-    if time_part.ends_with(" y cuarto") {
-        let hour_part = &time_part[..time_part.len() - 9];
+    if let Some(hour_part) = time_part.strip_suffix(" y cuarto") {
         let hour = parse_hour_word(hour_part)?;
         let out_article = if hour == 1 { "la" } else { article };
         return Some(format_time(
@@ -109,8 +106,7 @@ fn parse_article_time(input: &str) -> Option<String> {
     }
 
     // Try "X y media" → X:30
-    if time_part.ends_with(" y media") {
-        let hour_part = &time_part[..time_part.len() - 8];
+    if let Some(hour_part) = time_part.strip_suffix(" y media") {
         let hour = parse_hour_word(hour_part)?;
         let out_article = if hour == 1 { "la" } else { article };
         return Some(format_time(
@@ -239,11 +235,11 @@ fn parse_hour_word(input: &str) -> Option<i64> {
 /// Extract AM/PM: "a eme" → "a.m.", "pe eme" → "p.m."
 fn extract_ampm(input: &str) -> (&str, Option<String>) {
     let trimmed = input.trim();
-    if trimmed.ends_with(" a eme") {
-        return (&trimmed[..trimmed.len() - 6], Some("a.m.".to_string()));
+    if let Some(before_ampm) = trimmed.strip_suffix(" a eme") {
+        return (before_ampm, Some("a.m.".to_string()));
     }
-    if trimmed.ends_with(" pe eme") {
-        return (&trimmed[..trimmed.len() - 7], Some("p.m.".to_string()));
+    if let Some(before_ampm) = trimmed.strip_suffix(" pe eme") {
+        return (before_ampm, Some("p.m.".to_string()));
     }
     (trimmed, None)
 }
@@ -251,8 +247,8 @@ fn extract_ampm(input: &str) -> (&str, Option<String>) {
 /// Extract "de la tarde" → "p.m.", "de la mañana" → "a.m."
 fn extract_de_la(input: &str) -> (&str, Option<String>) {
     let trimmed = input.trim();
-    if trimmed.ends_with(" de la tarde") {
-        return (&trimmed[..trimmed.len() - 12], Some("p.m.".to_string()));
+    if let Some(before_period) = trimmed.strip_suffix(" de la tarde") {
+        return (before_period, Some("p.m.".to_string()));
     }
     if trimmed.ends_with(" de la mañana") {
         return (&trimmed[..trimmed.len() - 13], Some("a.m.".to_string()));
@@ -289,9 +285,7 @@ fn format_time(
     ampm: Option<&str>,
     tz: Option<&str>,
 ) -> String {
-    let time = if minutes == 0 && ampm.is_some() {
-        format!("{} {}:{:02}", article, hour, minutes)
-    } else if minutes > 0 {
+    let time = if minutes > 0 || ampm.is_some() {
         format!("{} {}:{:02}", article, hour, minutes)
     } else {
         format!("{} {}", article, hour)

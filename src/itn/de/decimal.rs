@@ -60,8 +60,8 @@ pub fn parse(input: &str) -> Option<String> {
     let mut decimal_digits_str = decimal_rest.to_string();
 
     for &sw in &scale_words {
-        if decimal_rest.ends_with(sw) {
-            let before = decimal_rest[..decimal_rest.len() - sw.len()].trim();
+        if let Some(before_scale) = decimal_rest.strip_suffix(sw) {
+            let before = before_scale.trim();
             decimal_digits_str = before.to_string();
             scale_suffix = Some(sw);
             break;
@@ -95,8 +95,8 @@ fn parse_scale_only(input: &str) -> Option<String> {
     ];
 
     for &(spoken, written) in &scale_patterns {
-        if input.ends_with(spoken) {
-            let num_part = input[..input.len() - spoken.len()].trim();
+        if let Some(before_scale) = input.strip_suffix(spoken) {
+            let num_part = before_scale.trim();
             if num_part.is_empty() {
                 continue;
             }

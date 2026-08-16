@@ -151,8 +151,8 @@ fn parse_ssn_in_context(original_input: &str, input: &str) -> Option<String> {
     let orig_ssn = &original_input[orig_ssn_idx..orig_ssn_idx + 3];
 
     // Skip "is" if present
-    let digits_part = if after_ssn.starts_with("is ") {
-        &after_ssn[3..]
+    let digits_part = if let Some(rest) = after_ssn.strip_prefix("is ") {
+        rest
     } else {
         after_ssn
     };
@@ -306,7 +306,7 @@ fn parse_alphanumeric_code(input: &str) -> Option<String> {
 
         // Single number word (tens or teens)
         if let Some(num) = words_to_number(&word_lower) {
-            if num >= 10 && num <= 99 {
+            if (10..=99).contains(&num) {
                 result.push_str(&num.to_string());
                 i += 1;
                 prev_was_number = true;
@@ -432,7 +432,7 @@ fn extract_phone_prefix(input: &str) -> (String, &str) {
     if words.len() >= 2 && is_tens_word(words[0]) {
         let compound = format!("{} {}", words[0], words[1]);
         if let Some(num) = words_to_number(&compound) {
-            if num >= 10 && num <= 999 {
+            if (10..=999).contains(&num) {
                 code = (num as i64).to_string();
                 consumed_words = 2;
             }
@@ -453,7 +453,7 @@ fn extract_phone_prefix(input: &str) -> (String, &str) {
             } else if is_tens_word(word) {
                 // Single tens word like "forty" = 40
                 if let Some(num) = words_to_number(word) {
-                    if code.is_empty() && num >= 10 && num <= 99 {
+                    if code.is_empty() && (10..=99).contains(&num) {
                         code = (num as i64).to_string();
                         consumed_words = i + 1;
                         break;

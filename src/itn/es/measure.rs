@@ -165,8 +165,8 @@ fn parse_math(input: &str) -> Option<String> {
 /// Also: "menos tres y medio metros por hora" → "-3 1/2 m/h"
 fn parse_fraction_measure(input: &str) -> Option<String> {
     // Check for negative
-    let (sign, rest) = if input.starts_with("menos ") {
-        ("-", &input[6..])
+    let (sign, rest) = if let Some(rest) = input.strip_prefix("menos ") {
+        ("-", rest)
     } else {
         ("", input)
     };
@@ -187,14 +187,10 @@ fn parse_fraction_measure(input: &str) -> Option<String> {
             }
 
             // "X y medio UNIT" → "X 1/2 UNIT"
-            if rest.ends_with(spoken) {
-                let before = rest[..rest.len() - spoken.len()].trim();
+            if let Some(before_unit) = rest.strip_suffix(spoken) {
+                let before = before_unit.trim();
                 if before.ends_with(" y medio") || before.ends_with(" y media") {
-                    let num_part = if before.ends_with(" y medio") {
-                        &before[..before.len() - 8]
-                    } else {
-                        &before[..before.len() - 8]
-                    };
+                    let num_part = &before[..before.len() - 8];
                     let num = cardinal::words_to_number(num_part.trim())?;
                     return Some(format!("{}{} 1/2 {}", sign, num, unit.written));
                 }
@@ -209,8 +205,8 @@ fn parse_fraction_de_unit(input: &str) -> Option<String> {
     for unit in UNITS {
         for &spoken in unit.spoken {
             let de_pattern = format!(" de {}", spoken);
-            if input.ends_with(&de_pattern) {
-                let before = input[..input.len() - de_pattern.len()].trim();
+            if let Some(before_unit) = input.strip_suffix(&de_pattern) {
+                let before = before_unit.trim();
                 if let Some(frac) = fraction::parse(before) {
                     return Some(format!("{} {}", frac, unit.written));
                 }
@@ -228,8 +224,8 @@ fn parse_decimal_measure(input: &str) -> Option<String> {
 
     for unit in UNITS {
         for &spoken in unit.spoken {
-            if input.ends_with(spoken) {
-                let before = input[..input.len() - spoken.len()].trim();
+            if let Some(before_unit) = input.strip_suffix(spoken) {
+                let before = before_unit.trim();
                 if let Some(dec_result) = decimal::parse(before) {
                     return Some(format!("{} {}", dec_result, unit.written));
                 }
@@ -242,16 +238,16 @@ fn parse_decimal_measure(input: &str) -> Option<String> {
 /// Parse simple measure: "doscientos metros" → "200 m"
 fn parse_simple_measure(input: &str) -> Option<String> {
     // Check for negative
-    let (sign, rest) = if input.starts_with("menos ") {
-        ("-", &input[6..])
+    let (sign, rest) = if let Some(rest) = input.strip_prefix("menos ") {
+        ("-", rest)
     } else {
         ("", input)
     };
 
     for unit in UNITS {
         for &spoken in unit.spoken {
-            if rest.ends_with(spoken) {
-                let before = rest[..rest.len() - spoken.len()].trim();
+            if let Some(before_unit) = rest.strip_suffix(spoken) {
+                let before = before_unit.trim();
                 if before.is_empty() {
                     continue;
                 }

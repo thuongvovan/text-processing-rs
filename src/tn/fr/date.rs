@@ -93,7 +93,7 @@ fn parse_decade(input: &str) -> Option<String> {
     }
 
     // Must be a round decade (ends in 0)
-    if year % 10 != 0 {
+    if !year.is_multiple_of(10) {
         return None;
     }
 
@@ -134,8 +134,7 @@ fn parse_french_date(input: &str) -> Option<String> {
     };
 
     if tokens.len() >= 3 {
-        let year_str =
-            tokens[2].trim_end_matches(|c: char| c == '.' || c == ',' || c == '!' || c == '?');
+        let year_str = tokens[2].trim_end_matches(['.', ',', '!', '?']);
         if year_str.chars().all(|c| c.is_ascii_digit()) && year_str.len() == 4 {
             let year: u32 = year_str.parse().ok()?;
             let year_words = verbalize_year(year)?;
@@ -155,7 +154,7 @@ fn parse_english_month_date(input: &str) -> Option<String> {
         if let Some(r) = lower.strip_prefix(name) {
             if r.is_empty() || r.starts_with(' ') || r.starts_with(',') {
                 month_num = Some(num);
-                rest = r.trim_start_matches(|c: char| c == ' ' || c == ',');
+                rest = r.trim_start_matches([' ', ',']);
                 break;
             }
         }
@@ -182,8 +181,7 @@ fn parse_english_month_date(input: &str) -> Option<String> {
                 .chars()
                 .all(|c| c.is_ascii_digit())
         {
-            let year_clean =
-                parts[1].trim_end_matches(|c: char| c == '.' || c == ',' || c == '!' || c == '?');
+            let year_clean = parts[1].trim_end_matches(['.', ',', '!', '?']);
             if year_clean.chars().all(|c| c.is_ascii_digit()) && year_clean.len() == 4 {
                 (parts[0], Some(year_clean))
             } else {
@@ -217,9 +215,7 @@ fn parse_english_month_date(input: &str) -> Option<String> {
     };
 
     if let Some(year_str) = year_part {
-        let year_str = year_str
-            .trim()
-            .trim_end_matches(|c: char| c == '.' || c == ',' || c == '!' || c == '?');
+        let year_str = year_str.trim().trim_end_matches(['.', ',', '!', '?']);
         if !year_str.is_empty() && year_str.chars().all(|c| c.is_ascii_digit()) {
             let year: u32 = year_str.parse().ok()?;
             let year_words = verbalize_year(year)?;

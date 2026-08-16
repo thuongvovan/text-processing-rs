@@ -127,10 +127,8 @@ fn parse_compound_denominator(word: &str) -> Option<i128> {
         s
     } else if let Some(s) = word.strip_suffix("avas") {
         s
-    } else if let Some(s) = word.strip_suffix("ava") {
-        s
     } else {
-        return None;
+        word.strip_suffix("ava")?
     };
 
     // Try to parse the stem as a number
@@ -150,8 +148,7 @@ fn parse_denom_stem(stem: &str) -> Option<i128> {
             // Try splitting compound forms
             // "cientoun" already handled above
             // Try "ciento" + rest
-            if stem.starts_with("ciento") {
-                let rest = &stem[6..];
+            if let Some(rest) = stem.strip_prefix("ciento") {
                 let unit = parse_denom_unit(rest)?;
                 return Some(100 + unit);
             }
