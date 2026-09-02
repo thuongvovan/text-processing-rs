@@ -15,10 +15,14 @@
 #   ios          aarch64-apple-ios                              (device)
 #   ios-sim      aarch64-apple-ios-sim + x86_64-apple-ios       (simulator, fat)
 #   macos        aarch64-apple-darwin + x86_64-apple-darwin     (macOS, fat)
+#   maccatalyst  aarch64-apple-ios-macabi + x86_64-apple-ios-macabi (fat)
 #
-# Add a slice by appending to SLICES below — `maccatalyst` and `tvos` follow
-# the same pattern (see panphon-rs), at ~9 MB of committed payload per extra
-# architecture because of the bundled grammars.
+# Mac Catalyst needs its own slice: a macOS one does not satisfy it, and Xcode
+# rejects the whole xcframework with "no library for this platform was found".
+#
+# Add a slice by appending to SLICES below — `tvos` follows the same pattern
+# (see panphon-rs), at ~9 MB of committed payload per extra architecture
+# because of the bundled grammars.
 #
 # Each slice is best-effort: if its Rust target(s) can't be added or built on
 # the current toolchain, that slice is skipped with a warning and the rest of
@@ -70,6 +74,7 @@ SLICES=(
   "ios:shallow:aarch64-apple-ios"
   "ios-sim:shallow:aarch64-apple-ios-sim x86_64-apple-ios"
   "macos:versioned:aarch64-apple-darwin x86_64-apple-darwin"
+  "maccatalyst:versioned:aarch64-apple-ios-macabi x86_64-apple-ios-macabi"
 )
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
